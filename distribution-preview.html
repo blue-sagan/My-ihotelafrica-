@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Distribution — preview</title>
+<style>
+  /* Matches app.html's own page colour, so the preview shows the panel the way a
+     hotel manager actually meets it — not on an invented dark backdrop. */
+  html,body{margin:0;padding:0;background:#f5f6ef;color:#193a34;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .preview-bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;
+    padding:10px 14px;background:#193a34;border-bottom:1px solid #122b26;font-size:12px}
+  .preview-bar span{color:#a9bdb3;letter-spacing:.1em;text-transform:uppercase;font-size:10.5px;
+    align-self:center;margin-right:4px}
+  .preview-bar button{font:inherit;font-size:12px;padding:6px 11px;border-radius:5px;cursor:pointer;
+    background:#fff;color:#193a34;border:1px solid #d8e1d8}
+  .preview-bar button[aria-pressed="true"]{border-color:#d7ae62;color:#193a34;background:#f8f0df;
+    font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="preview-bar" role="group" aria-label="Preview state">
+  <span>Fixture</span>
+  <button type="button" data-fixture="empty" aria-pressed="true">Nothing connected</button>
+  <button type="button" data-fixture="partial" aria-pressed="false">Half-set-up</button>
+  <button type="button" data-fixture="live" aria-pressed="false">Blocked + conflict</button>
+  <button type="button" data-fixture="verified" aria-pressed="false">Fully working</button>
+</div>
+
+<div id="distribution-panel"></div>
+
+<script src="distribution-panel.js"></script>
+<script>
+/**
+ * Preview harness for distribution-panel.js.
+ *
+ * It runs the REAL panel against a stub database so the three states that matter
+ * can be inspected without a login: nothing connected (today's production state),
+ * a connection stuck half-way up the ladder, and a verified connection with an
+ * open conflict.
+ *
+ * Loaded with a plain <script> tag, not type="module", because that is how
+ * app.html loads every panel in this application. If the panel ever regains an
+ * `export` statement, this page breaks the same way the app would.
+ */
+const mountDistributionPanel = window.iHotelDistribution.mount;
+
+const HOTEL = 'fececc4c-46de-4d2c-8f27-ea99262df9bf';
+
+const PROVIDERS = [
+  ['staah', 'STAAH', 'Channel manager', 'partner_approval_required', false],
+  ['siteminder', 'SiteMinder', 'Channel manager', 'partner_approval_required', false],
+  ['ezee_centrix', 'eZee Centrix', 'Channel manager', 'partner_approval_required', false],
+  ['d_edge', 'D-EDGE', 'Channel manager', 'partner_approval_required', false],
+  ['cloudbeds', 'Cloudbeds', 'Channel manager', 'partner_approval_required', false],
+  ['hotelrunner', 'HotelRunner', 'Channel manager', 'partner_approval_required', false],
+  ['booking_com', 'Booking.com', 'OTA', 'partner_approval_required', false],
+  ['expedia_group', 'Expedia Group', 'OTA', 'partner_approval_required', false],
+  ['agoda', 'Agoda', 'OTA', 'partner_approval_required', false],
+  ['airbnb', 'Airbnb', 'OTA', 'partner_approval_required', false],
+  ['trip_com', 'Trip.com', 'OTA', 'partner_approval_required', false],
+  ['hostelworld', 'Hostelworld', 'OTA', 'partner_approval_required', false],
+  ['hotels_com', 'Hotels.com', 'OTA', 'via_expedia_group', false],
+  ['google_hotels', 'Google Hotels', 'Metasearch', 'partner_setup_required', false],
+  ['tripadvisor', 'Tripadvisor', 'Metasearch', 'partner_setup_required', false],
+  ['safari_bookings', 'SafariBookings', 'Safari marketplace', 'partner_discussion_required', false],
+  ['getyourguide', 'GetYourGuide', 'Activities', 'partner_approval_required', false]
+].map(([provider_key, display_name, provider_group, readiness, verified]) => ({
+  provider_key, display_name, provider_group, readiness, verified
+}));
+
+const READINESS = [
+  { provider_group: 'Activities', providers: 1, verified: 0, awaiting_approval: 1 },
+  { provider_group: 'Channel manager', providers: 6, verified: 0, awaiting_approval: 6 },
+  { provider_group: 'Metasearch', providers: 2, verified: 0, awaiting_approval: 0 },
+  { provider_group: 'OTA', providers: 7, verified: 0, awaiting_approval: 6 },
+  { provider_group: 'Safari marketplace', providers: 1, verified: 0, awaiting_approval: 0 }
+];
+
+const FIXTURES = {
+  empty: { ladder: [], conflicts: [] },
+  partial: {
+    ladder: [
+      {
+        connection_id: 'c-partial', hotel_id: HOTEL, provider_key: 'staah',
+        connection_route: 'channel_manager', status: 'pending_approval',
+        external_property_id: 'P-1', last_sync_at: null, last_error: null,
+        missing_requirements: ['authentication', 'inventory_push', 'reservations'],
+        rung: 'credentials_present'
+      }
+    ],
+    conflicts: []
+  },
+  live: {
+    ladder: [
+      {
+        connection_id: 'c-live', hotel_id: HOTEL, provider_key: 'staah',
+        connection_route: 'channel_manager', status: 'connected',
+        external_property_id: 'P-88213', last_sync_at: '2026-10-28T09:12:00Z', last_error: null,
+        missing_requirements: ['inventory_push'], rung: 'authentication_verified'
+      }
+    ],
+    conflicts: [
+      {
+        id: 'k-1', hotel_id: HOTEL, connection_id: 'c-live', provider_key: 'staah',
+        reservation_id: 'r-1', external_reservation_id: 'STA-4471', conflict_type: 'status_mismatch',
+        severity: 'blocking', state: 'open',
+        detail: 'Provider sent an update for a reservation that is already Cancelled locally.',
+        local_snapshot: { status: 'Cancelled', guest_name: 'Asha Kimani', checkin: '2027-02-01', checkout: '2027-02-04' },
+        remote_snapshot: { status: 'Confirmed', guest_name: 'Asha Kimani', checkin: '2027-02-02', checkout: '2027-02-05' },
+        created_at: '2026-10-29T06:00:00Z', guest_name: 'Asha Kimani',
+        reservation_status: 'Cancelled', resolution: null, resolved_at: null
+      }
+    ],
+    rooms: [
+      { id: 'room-1', hotel_id: 'h-1', number: '001', room_type: 'Deluxe' },
+      { id: 'room-2', hotel_id: 'h-1', number: '002', room_type: 'Deluxe' },
+      { id: 'room-3', hotel_id: 'h-1', number: '003', room_type: 'Suite' }
+    ],
+    mappings: [
+      {
+        id: 'm-1', hotel_id: 'h-1', connection_id: 'c-live', hotel_room_id: 'room-1',
+        external_room_type_id: 'DLX', external_room_type_name: 'Deluxe Room',
+        external_rate_plan_id: 'BAR', external_rate_plan_name: 'Best Available',
+        active: true
+      }
+    ],
+    // The live situation, taken from hotel_channel_requirement_board for a
+    // connection that has every achievable check recorded.
+    board: [
+      {
+        connection_id: 'c-live', hotel_id: 'h-1', provider_key: 'staah',
+        connection_route: 'channel_manager',
+        missing_checks: ['inventory_push'], missing_count: 1,
+        unsatisfiable_checks: ['inventory_push'], blocked_by_design: true
+      }
+    ],
+    webhooks: [
+      {
+        connection_id: 'c-live', hotel_id: 'h-1', provider_key: 'staah',
+        webhook_scheme: 'none', can_receive: false,
+        status: 'Provider publishes no signature - inbound events cannot be trusted and will be refused'
+      }
+    ],
+    inbound: [
+      {
+        id: 'e-2', connection_id: 'c-live', event_type: 'reservation.created',
+        processing_status: 'rejected', signature_valid: false,
+        error: 'signature_unavailable', received_at: '2026-10-29T05:31:00Z'
+      },
+      {
+        id: 'e-1', connection_id: 'c-live', event_type: 'reservation.created',
+        processing_status: 'rejected', signature_valid: false,
+        error: 'signature_unavailable', received_at: '2026-10-28T21:14:00Z'
+      }
+    ],
+    // One of each status a hotelier can meet, including the two that look alike
+    // and must not read alike: a retryable failure and a terminal one.
+    jobs: [
+      {
+        id: 'j-4', connection_id: 'c-live', job_type: 'inventory_push', status: 'dead_letter',
+        attempt_count: 3, max_attempts: 3, error: 'STAAH rejected rate plan BAR: unknown rate plan id (HTTP 422)',
+        result: null, created_at: '2026-10-29T05:40:00Z', started_at: '2026-10-29T05:41:00Z',
+        finished_at: '2026-10-29T05:41:03Z'
+      },
+      {
+        id: 'j-3', connection_id: 'c-live', job_type: 'reservations_pull', status: 'failed',
+        attempt_count: 1, max_attempts: 3, error: 'Connection reset by peer while reading bookings',
+        result: null, created_at: '2026-10-29T05:10:00Z', started_at: '2026-10-29T05:11:00Z',
+        finished_at: '2026-10-29T05:11:02Z'
+      },
+      {
+        id: 'j-2', connection_id: 'c-live', job_type: 'connection_verify', status: 'succeeded',
+        attempt_count: 1, max_attempts: 3, error: null, result: { ok: true },
+        created_at: '2026-10-28T09:00:00Z', started_at: '2026-10-28T09:01:00Z',
+        finished_at: '2026-10-28T09:01:04Z'
+      },
+      {
+        id: 'j-1', connection_id: 'c-live', job_type: 'inventory_pull', status: 'succeeded',
+        attempt_count: 1, max_attempts: 3, error: null, result: { rooms: 3 },
+        created_at: '2026-10-28T08:55:00Z', started_at: '2026-10-28T08:56:00Z',
+        finished_at: '2026-10-28T08:56:01Z'
+      }
+    ]
+  },
+  verified: {
+    ladder: [
+      {
+        connection_id: 'c-live', hotel_id: HOTEL, provider_key: 'staah',
+        connection_route: 'channel_manager', status: 'connected',
+        external_property_id: 'P-88213', last_sync_at: '2026-10-28T09:12:00Z', last_error: null,
+        missing_requirements: [], rung: 'production_verified'
+      }
+    ],
+    conflicts: [
+      {
+        id: 'k-1', hotel_id: HOTEL, connection_id: 'c-live', provider_key: 'staah',
+        reservation_id: 'r-1', external_reservation_id: 'STA-4471', conflict_type: 'status_mismatch',
+        severity: 'blocking', state: 'open',
+        detail: 'Provider sent an update for a reservation that is already Cancelled locally.',
+        local_snapshot: { status: 'Cancelled', guest_name: 'Asha Kimani', checkin: '2027-02-01', checkout: '2027-02-04' },
+        remote_snapshot: { status: 'Confirmed', guest_name: 'Asha Kimani', checkin: '2027-02-02', checkout: '2027-02-05' },
+        created_at: '2026-10-29T06:00:00Z', guest_name: 'Asha Kimani',
+        reservation_status: 'Cancelled', resolution: null, resolved_at: null
+      }
+    ],
+    rooms: [
+      { id: 'room-1', hotel_id: 'h-1', number: '001', room_type: 'Deluxe' },
+      { id: 'room-2', hotel_id: 'h-1', number: '002', room_type: 'Deluxe' },
+      { id: 'room-3', hotel_id: 'h-1', number: '003', room_type: 'Suite' }
+    ],
+    mappings: [
+      {
+        id: 'm-1', hotel_id: 'h-1', connection_id: 'c-live', hotel_room_id: 'room-1',
+        external_room_type_id: 'DLX', external_room_type_name: 'Deluxe Room',
+        external_rate_plan_id: 'BAR', external_rate_plan_name: 'Best Available',
+        active: true
+      }
+    ],
+    // The live situation, taken from hotel_channel_requirement_board for a
+    // connection that has every achievable check recorded.
+    board: [],
+    webhooks: [
+      {
+        connection_id: 'c-live', hotel_id: 'h-1', provider_key: 'staah',
+        webhook_scheme: 'hmac_sha256', can_receive: true, status: 'Ready'
+      }
+    ],
+    inbound_unused: [
+      {
+        id: 'e-2', connection_id: 'c-live', event_type: 'reservation.created',
+        processing_status: 'rejected', signature_valid: false,
+        error: 'signature_unavailable', received_at: '2026-10-29T05:31:00Z'
+      },
+      {
+        id: 'e-1', connection_id: 'c-live', event_type: 'reservation.created',
+        processing_status: 'rejected', signature_valid: false,
+        error: 'signature_unavailable', received_at: '2026-10-28T21:14:00Z'
+      }
+    ],
+    // One of each status a hotelier can meet, including the two that look alike
+    // and must not read alike: a retryable failure and a terminal one.
+    jobs: [
+      {
+        id: 'j-4', connection_id: 'c-live', job_type: 'inventory_push', status: 'dead_letter',
+        attempt_count: 3, max_attempts: 3, error: 'STAAH rejected rate plan BAR: unknown rate plan id (HTTP 422)',
+        result: null, created_at: '2026-10-29T05:40:00Z', started_at: '2026-10-29T05:41:00Z',
+        finished_at: '2026-10-29T05:41:03Z'
+      },
+      {
+        id: 'j-3', connection_id: 'c-live', job_type: 'reservations_pull', status: 'failed',
+        attempt_count: 1, max_attempts: 3, error: 'Connection reset by peer while reading bookings',
+        result: null, created_at: '2026-10-29T05:10:00Z', started_at: '2026-10-29T05:11:00Z',
+        finished_at: '2026-10-29T05:11:02Z'
+      },
+      {
+        id: 'j-2', connection_id: 'c-live', job_type: 'connection_verify', status: 'succeeded',
+        attempt_count: 1, max_attempts: 3, error: null, result: { ok: true },
+        created_at: '2026-10-28T09:00:00Z', started_at: '2026-10-28T09:01:00Z',
+        finished_at: '2026-10-28T09:01:04Z'
+      },
+      {
+        id: 'j-1', connection_id: 'c-live', job_type: 'inventory_pull', status: 'succeeded',
+        attempt_count: 1, max_attempts: 3, error: null, result: { rooms: 3 },
+        created_at: '2026-10-28T08:55:00Z', started_at: '2026-10-28T08:56:00Z',
+        finished_at: '2026-10-28T08:56:01Z'
+      }
+    ]
+  }
+};
+
+let current = 'empty';
+
+/** Minimal stand-in for the supabase client: only what the panel calls. */
+function stubDb() {
+  const fixture = FIXTURES[current];
+  const table = (rows) => {
+    const api = {
+      select: () => api,
+      eq: () => api,
+      // order() and limit() are chainable: the real client returns a builder, and
+      // a stub that resolves eagerly breaks as soon as a query adds .limit().
+      order: () => api,
+      limit: () => api,
+      then: (resolve) => Promise.resolve({ data: rows, error: null }).then(resolve)
+    };
+    return api;
+  };
+  return {
+    from(name) {
+      if (name === 'hotel_channel_status_ladder') return table(fixture.ladder);
+      if (name === 'distribution_conflict_board') return table(fixture.conflicts);
+      if (name === 'distribution_providers') return table(PROVIDERS);
+      if (name === 'distribution_readiness_summary') return table(READINESS);
+      if (name === 'hotel_channel_room_mappings') return table(fixture.mappings ?? []);
+      if (name === 'hotel_rooms') return table(fixture.rooms ?? []);
+      if (name === 'hotel_channel_sync_jobs') return table(fixture.jobs ?? []);
+      if (name === 'hotel_channel_requirement_board') return table(fixture.board ?? []);
+      if (name === 'hotel_channel_webhook_readiness') return table(fixture.webhooks ?? []);
+      if (name === 'hotel_channel_webhook_events') return table(fixture.inbound ?? []);
+      return table([]);
+    },
+    rpc: async (name) => {
+      if (name === 'distribution_credential_fields') {
+        return { data: [
+          { key: 'api_key', label: 'API key', secret: true },
+          { key: 'property_id', label: 'Property id', secret: false }
+        ], error: null };
+      }
+      if (name === 'distribution_set_credentials') return { data: 1, error: null };
+      return { data: { ok: true }, error: null };
+    }
+  };
+}
+
+const root = document.getElementById('distribution-panel');
+
+async function show(name) {
+  current = name;
+  document.querySelectorAll('[data-fixture]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.fixture === name));
+  });
+  root.innerHTML = '';
+  await mountDistributionPanel({ db: stubDb(), hotelId: HOTEL, root });
+}
+
+document.querySelectorAll('[data-fixture]').forEach((button) => {
+  button.onclick = () => show(button.dataset.fixture);
+});
+
+show('empty');
+</script>
+</body>
+</html>

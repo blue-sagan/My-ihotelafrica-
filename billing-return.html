@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment status | iHotel</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/icons/icon-192.png">
+<meta name="theme-color" content="#193a34">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#f5f4ef;color:#1b2c26;font:16px/1.6 system-ui,-apple-system,sans-serif}
+header{background:#142c25;color:#f8f8f4;padding:18px 24px}.brand{font:26px Georgia,serif;color:#d2b47b;text-decoration:none}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 18px}
+.card{background:#fff;border:1px solid #e3e7dd;border-radius:16px;padding:28px;max-width:560px;width:100%;box-shadow:0 10px 30px rgba(20,44,37,.07)}
+h1{font:30px/1.2 Georgia,serif;margin:0 0 8px}.muted{color:#5d7066;font-size:14px}
+.status{margin:18px 0;padding:14px 16px;border-radius:10px;background:#eef4ee;border:1px solid #cfe0d0}
+.status.warn{background:#fdf3e6;border-color:#eed7b3}.status.bad{background:#fbeae7;border-color:#eccfc9}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+a.button,button{display:inline-block;padding:11px 18px;border-radius:8px;border:1px solid #cbd5cc;background:#fff;color:#1b2c26;text-decoration:none;font:inherit;cursor:pointer}
+a.button.primary{background:#183e32;border-color:#183e32;color:#fff;font-weight:650}
+footer{padding:18px 24px;font-size:13px;color:#5d7066;text-align:center}footer a{color:#38584a}
+</style></head>
+<body>
+<header><a class="brand" href="/">iHotel</a></header>
+<main>
+  <section class="card">
+    <h1>Payment status</h1>
+    <p class="muted">Checking whether your iHotel subscription invoice has been settled.</p>
+    <div class="status" id="status" role="status" aria-live="polite">Checking your account…</div>
+    <div id="detail" class="muted"></div>
+    <div class="actions">
+      <a class="button primary" href="/app.html">Back to iHotel</a>
+      <button type="button" id="recheck">Check again</button>
+    </div>
+  </section>
+</main>
+<footer><a href="mailto:ihotelke@gmail.com">ihotelke@gmail.com</a> · <a href="tel:+254747325843">0747 325 843</a> · <a href="/privacy.html">Privacy</a></footer>
+<script src="supabase-js-2.49.10.min.js"></script>
+<script>
+(function(){
+  'use strict';
+  var URL_BASE='https://uckdgzsfsrpjpskybwnp.supabase.co';
+  var PUBLIC_KEY='sb_publishable_rUSwlrWJxSXfRrrUaYOUhQ_2fURQ7I0';
+  var els={status:document.getElementById('status'),detail:document.getElementById('detail'),recheck:document.getElementById('recheck')};
+  function set(cls,text){els.status.className='status'+(cls?' '+cls:'');els.status.textContent=text}
+  function money(v){return v==null?'':('KSh '+Number(v).toLocaleString('en-KE',{maximumFractionDigits:2}))}
+  if(!window.supabase){set('bad','The secure library could not load. Check your connection and reload this page.');return}
+  var db=window.supabase.createClient(URL_BASE,PUBLIC_KEY);
+  var attempts=0;
+  async function check(){
+    els.recheck.disabled=true;
+    try{
+    var s=await db.auth.getSession();
+    if(!s||!s.data||!s.data.session){set('warn','Sign in to see your payment status.');els.detail.textContent='Open iHotel and sign in with the hotel owner account.';return}
+    var r=await db.rpc('billing_my_status');
+    if(!r||r.error){set('warn','We could not read your subscription right now.');els.detail.textContent='Try again in a moment, or contact support if this continues.';return}
+    var d=r.data||{};
+    if(d.applicable!==true){set('','No monthly subscription is set up for this hotel.');els.detail.textContent='';return}
+    if(d.open_invoice){
+      attempts++;
+      if(attempts<4){
+        set('warn','Waiting for confirmation…');
+        els.detail.textContent='Your bank or mobile money provider may take a few seconds. Checking again automatically.';
+        setTimeout(check,3000);
+        return;
+      }
+      set('warn','Invoice '+d.open_invoice.number+' is still unpaid.');
+      els.detail.textContent='Amount '+money(d.open_invoice.amount_kes)+'. Return to iHotel and choose Pay now to try again, or contact support if you were charged.';
+      return;
+    }
+    set('','Payment received. Your workspace is active.');
+    els.detail.textContent='Next invoice is due '+new Date(d.next_due_at).toLocaleString()+'.';
+    }catch(e){
+      set('bad','We could not reach the payment service.');
+      els.detail.textContent='Check your connection and press Check again. If money left your account, email ihotelke@gmail.com with your phone number and the time of payment.';
+    }finally{
+      els.recheck.disabled=false;
+    }
+  }
+  els.recheck.onclick=check;
+  check();
+})();
+</script>
+</body></html>

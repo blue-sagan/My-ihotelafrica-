@@ -1,0 +1,1 @@
+tr46 0.0.3 lists MIT as its license in package.json. The published package contains no separate license text. Upstream repository: https://github.com/Sebmaster/tr46.js. Verify the applicable notice for this exact version with the upstream maintainer.
