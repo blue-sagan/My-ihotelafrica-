@@ -1,0 +1,497 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>iHotel · Hygiene checks (preview)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6ef;color:#193a34;font:15px/1.5 system-ui,sans-serif}header{background:#193a34;color:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center}header b{font:24px Georgia}.brand{display:flex;align-items:center;gap:10px}.brand img{border-radius:9px}.auth-logo{display:block;width:120px;height:auto;margin:0 auto 12px}main{max-width:1050px;margin:auto;padding:34px 20px}.panel{background:#fff;border:1px solid #e3e8df;border-radius:9px;padding:24px;margin-bottom:18px}.auth{max-width:480px;margin:50px auto}h1,h2{font-family:Georgia;font-weight:400}h1{font-size:34px}h2{font-size:22px}.muted{color:#72837a}.notice{padding:12px;background:#f8f0df;border-radius:6px;color:#806435}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.field{display:grid;gap:5px;margin:10px 0}label{font-size:12px;font-weight:600}input,select{width:100%;padding:10px;border:1px solid #dbe2d9;border-radius:5px;font:inherit;background:white}button{border:1px solid #d8e1d8;padding:9px 14px;border-radius:5px;background:#fff;color:#193a34;cursor:pointer;font:inherit}button.primary{background:#193a34;color:white;border-color:#193a34}button.link{border:0;text-decoration:underline;color:#537969}.actions{display:flex;gap:8px;flex-wrap:wrap}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.item{padding:14px 0;border-bottom:1px solid #eef0eb;display:flex;justify-content:space-between;gap:10px}.item:last-child{border-bottom:0}.error{color:#a13731;min-height:20px;font-size:13px}footer{text-align:center;font-size:12px;color:#788b80;padding:22px}#staff-print-area{display:none}@media print{body.staff-bill-print > :not(#staff-print-area){display:none!important}body.staff-bill-print #staff-print-area{display:block!important;padding:24px;color:#111;font:14px system-ui,sans-serif}body.staff-bill-print #staff-print-area .bill-line{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:8px 0}}a{color:#437968}@media print{body.bill-print header,body.bill-print footer,body.bill-print main > :not(#receipt),body.bill-print #print-bill{display:none}body.bill-print main{padding:0;max-width:none}body.bill-print #receipt .panel{border:0}}@media(max-width:550px){h1{font-size:28px}.item{flex-wrap:wrap}header{padding:12px 20px}}
+
+.guest-menu{--accent:#16784c;--ink:#172922;--paper:#fff;color:var(--ink);background:var(--paper);border:1px solid #e5e9e5;border-radius:18px;overflow:hidden;margin-bottom:18px}.guest-menu.t1,.guest-menu.t5,.guest-menu.t7{--accent:#d7ae62;--ink:#f5f1e8;--paper:#15191a;border-color:#272b2a}.guest-menu.t3{--accent:#bb862f}.guest-menu.t6{--accent:#ef711f}.guest-hero{position:relative;padding:25px;background:var(--paper);min-height:155px;overflow:hidden}.guest-hero.has-banner{background:#202522;color:white}.guest-hero .cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}.guest-hero-content{position:relative}.guest-hero-logo{max-width:95px;max-height:55px;object-fit:contain}.guest-hero h1{margin:4px 0;font-size:34px}.guest-body{padding:22px}.guest-categories{display:flex;overflow:auto;gap:7px;padding:0 0 15px}.guest-categories button{white-space:nowrap;border-radius:30px}.guest-categories button.active{background:var(--accent);color:white;border-color:var(--accent)}.guest-list{display:grid;gap:12px}.t4 .guest-list,.t7 .guest-list{grid-template-columns:repeat(2,minmax(0,1fr))}.guest-card{display:flex;align-items:center;gap:12px;border:1px solid #80808035;border-radius:12px;padding:10px;min-width:0}.t4 .guest-card,.t7 .guest-card{display:grid;align-content:start}.guest-photo{width:84px;height:76px;object-fit:cover;border-radius:9px;background:#c6c6c630}.t4 .guest-photo,.t7 .guest-photo{width:100%;height:140px}.guest-card[hidden]{display:none}.guest-card-info{flex:1;min-width:0}.guest-card strong{display:block;overflow-wrap:anywhere}.guest-price{color:var(--accent);font-weight:700}.guest-card label{font-size:11px}.guest-card input{width:70px}.guest-menu .muted{color:inherit;opacity:.7}.guest-menu button.primary{background:var(--accent);border-color:var(--accent);color:#fff}.t8 .guest-hero{border-bottom:4px solid #299a56}.t3 .guest-hero,.t7 .guest-hero{min-height:210px}.t5 .guest-card{border-width:0 0 1px;border-radius:0}.t6 .guest-card{border:0;border-bottom:1px solid #ddd;border-radius:0}.design-preview{width:96px;height:76px;object-fit:cover;border-radius:7px}.template-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.template-option{border:1px solid #dbe2d9;border-radius:8px;padding:10px;display:flex;gap:8px;align-items:center}.template-option input{width:auto}.design-photo-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #eee;padding:10px 0}.design-photo-row strong{flex:1;min-width:120px}@media(max-width:500px){.guest-hero{padding:20px}.guest-body{padding:15px}.t4 .guest-photo,.t7 .guest-photo{height:100px}.guest-card input{width:60px}}
+
+/* Management workspace: responsive navigation, readable controls and keyboard focus. */
+:root{color-scheme:light}body{background:#f7f6f0;color:#173b32}header{background:#143c32;gap:12px}main{max-width:1120px}.panel{border-radius:14px;box-shadow:0 5px 20px rgba(21,54,43,.045)}h1,h2{color:#173b32;line-height:1.2}.guest-menu h1,.guest-menu h2{color:inherit}.muted{color:#586b61}.notice{color:#674d22}input,select,button{min-height:44px;border-radius:8px}input[type="checkbox"],input[type="radio"]{width:auto;min-height:0}button:hover{border-color:#8ea99a}button.primary:hover{background:#245549}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ad7d32;outline-offset:2px}.tabs{gap:6px;padding:8px;background:#eef1e9;border:1px solid #e0e8de;border-radius:12px}.tabs button{white-space:nowrap;background:transparent;border-color:transparent;font-size:14px}.tabs button[aria-current="page"]{background:#173f34;color:#fff;border-color:#173f34}.item{align-items:center}.item>div{min-width:0;overflow-wrap:anywhere}.auth{margin-top:35px}.error{font-size:14px}.guest-menu button.primary:hover{filter:brightness(.9)}@media(max-width:650px){main{padding:22px 14px}header{padding:12px 14px;flex-wrap:wrap}.panel{padding:18px}.tabs{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}.tabs button{flex:0 0 auto}.item{align-items:flex-start}.auth{margin:18px auto}.actions{align-items:center}}
+
+
+/* Staff workspace visual language inspired by the supplied iHotel designs. */
+@media screen {
+body.workspace-mode{background:#f3f2ed;color:#1b2925}
+.workspace-mode header{background:#fff;color:#172d27;border-bottom:1px solid #e5e6df;min-height:76px;padding:12px 32px 12px 300px;justify-content:flex-end}
+.workspace-mode header .brand{position:fixed;left:0;top:0;width:270px;height:106px;background:#142c25;color:#c5a66e;padding:23px 30px;font:35px Georgia,serif;z-index:11;letter-spacing:-1px}
+.workspace-mode header .brand img{display:none}
+.workspace-mode header .brand:after{content:'HOTEL OPERATIONS';display:block;color:#c7d2cc;font:9px system-ui,sans-serif;position:absolute;left:33px;top:70px;letter-spacing:.09em}
+.workspace-mode header button{background:#f8f8f5;border:1px solid #e5e8e1;color:#18372e}
+.workspace-mode main{max-width:none;margin:0 0 0 270px;padding:38px 40px 70px}
+.workspace-mode footer{margin-left:270px}
+.workspace-mode .tabs{position:fixed;top:106px;bottom:0;left:0;width:270px;margin:0;padding:22px 18px 30px;background:#142c25;border:0;border-radius:0;display:flex;flex-flow:column nowrap;overflow-y:auto;overflow-x:hidden;z-index:10;scrollbar-width:thin;scrollbar-color:#5d776b #142c25}
+.workspace-mode .tabs:before{content:'WORKSPACE';color:#a6b7af;letter-spacing:.08em;font-size:10px;padding:0 12px 12px}
+.workspace-mode .tabs button{flex:0 0 auto;min-height:46px;width:100%;border:0;border-radius:9px;padding:10px 15px;text-align:left;color:#d9e4df;font-size:14px;white-space:normal}
+.workspace-mode .tabs button:before{content:'◇';display:inline-block;width:30px;color:#a5b8ad}
+.workspace-mode .tabs button[data-tab=overview]:before{content:'▦'}.workspace-mode .tabs button[data-tab=rooms]:before{content:'▣'}.workspace-mode .tabs button[data-tab=guests]:before{content:'♙'}.workspace-mode .tabs button[data-tab=housekeeping]:before{content:'✦'}.workspace-mode .tabs button[data-tab=reports]:before{content:'▤'}.workspace-mode .tabs button[data-tab=staff]:before{content:'♧'}.workspace-mode .tabs button[data-tab=settings]:before{content:'⚙'}
+.workspace-mode .tabs .nav-group{flex:0 0 auto;color:#8ba294;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:16px 15px 6px}
+.workspace-mode .tabs .nav-group:first-of-type{padding-top:6px}
+details.optional{margin:12px 0;border:1px solid #e5e8e1;border-radius:9px;padding:10px 12px;background:#fafaf7}
+details.optional summary{cursor:pointer;font-weight:600;font-size:13px;color:#4c6a5d;padding:4px 0;min-height:24px}
+details.optional[open]{background:#fff}
+.form-hint{margin:8px 0 0;font-size:12px}
+.flash-toast{position:fixed;left:50%;bottom:24px;z-index:60;background:#173f34;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 10px 30px #0b211433;font-size:14px;opacity:0;pointer-events:none;transform:translate(-50%,14px);transition:opacity .18s ease,transform .18s ease}
+.flash-toast[data-show="true"]{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.flash-toast{transition:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+.workspace-mode .tabs button:hover{background:#21453a}.workspace-mode .tabs button[aria-current=page]{background:#294c40;color:white;box-shadow:inset 3px 0 #c6a86d;font-weight:700}.workspace-mode .tabs button[aria-current=page]:before{color:#cfb477}
+.workspace-mode h1{font-size:34px;color:#182822;margin:8px 0}.workspace-mode h2{color:#182822}.workspace-mode .panel{border:0;border-radius:16px;padding:26px;background:white;box-shadow:0 2px 2px #0b211419,0 9px 24px #0b211408}.workspace-mode .item{border-bottom:1px solid #e8e8e3;padding:17px 0}.workspace-mode .item:nth-child(even){background:#fbfaf7}
+.workspace-mode #overview-counts{background:transparent;box-shadow:none;padding:0}.workspace-mode #overview-counts h2{font-size:21px}.workspace-mode #overview-counts .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.workspace-mode #overview-counts .grid>div{background:#fff;border-radius:16px;box-shadow:0 2px 3px #0b21141c;padding:22px;color:#68756e;font-size:12px;min-height:108px}.workspace-mode #overview-counts .grid strong{display:block;margin-top:11px;color:#172b24;font:30px Georgia,serif}
+.workspace-mode button.primary{background:#162e27;border-color:#162e27}.workspace-mode button.primary:hover{background:#285042}.workspace-mode input,.workspace-mode select{border-color:#dedfd8}.workspace-mode .notice{background:#f8eedc;color:#654d28}
+@media(max-width:760px){.workspace-mode header{min-height:66px;background:#142c25;color:white;padding:10px 14px;justify-content:space-between}.workspace-mode header .brand{position:static;width:auto;height:auto;padding:0;font:29px Georgia,serif}.workspace-mode header .brand:after{display:none}.workspace-mode header button{font-size:12px;min-height:40px}.workspace-mode main{margin:0;padding:24px 16px 120px}.workspace-mode footer{margin:0;padding-bottom:94px}.workspace-mode .tabs{position:fixed;top:auto;bottom:0;width:100%;height:auto;left:0;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:7px 8px max(7px,env(safe-area-inset-bottom));gap:4px;background:#fff;border-top:1px solid #e1e3dc;box-shadow:0 -4px 16px #0000000a;z-index:10}.workspace-mode .tabs:before{display:none}.workspace-mode .tabs button{width:auto;min-width:83px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 8px;color:#62716a;font-size:11px;white-space:nowrap}.workspace-mode .tabs button:before{width:auto;color:#7e8d85;font-size:18px;line-height:1}.workspace-mode .tabs button[aria-current=page]{background:#edf3ed;color:#1a3e31;box-shadow:inset 0 3px #c6a86d}.workspace-mode .tabs button:hover{background:#edf3ed}.workspace-mode #overview-counts .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.workspace-mode #overview-counts .grid>div{padding:16px;min-height:96px}.workspace-mode .panel{padding:19px}.workspace-mode h1{font-size:29px}}
+}
+
+.guest-support-link{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid currentColor;border-radius:8px;color:inherit;font-weight:600;text-decoration:none}.guest-support-link:focus-visible{outline:3px solid #ad7d32;outline-offset:2px}
+.connection-banner{padding:11px 5%;background:#fff1d2;color:#593800;border-bottom:1px solid #e0c280;font-size:14px}.field-error{display:block;color:#a02b2b;font-size:13px;margin-top:5px}.loading-skeleton{height:12px;background:#e5eae4;border-radius:6px;margin:12px 0;max-width:320px}.loading-skeleton.short{max-width:190px}
+
+header a.brand{color:inherit;text-decoration:none;font:24px Georgia,serif}.workspace-menu-toggle{display:none}img{max-width:100%}input,select,textarea{min-width:0;max-width:100%}.panel,.item,.grid>*,main{min-width:0}p,h1,h2,h3,label{overflow-wrap:anywhere}footer{overflow-wrap:anywhere}@media(max-width:760px){.workspace-mode .workspace-menu-toggle{display:block;width:100%;text-align:left}.workspace-mode .tabs{position:static;width:100%;height:auto;display:none;flex-flow:row wrap;overflow:visible;box-shadow:none;border:1px solid #e1e3dc;margin:8px 0;padding:8px}.workspace-mode .tabs[data-mobile-open="true"]{display:flex}.workspace-mode .tabs button{flex:1 1 115px;min-width:0;white-space:normal}.workspace-mode main{padding-bottom:32px}.workspace-mode footer{padding-bottom:24px}.guest-categories{flex-wrap:wrap;overflow:visible}.guest-categories button{white-space:normal}}
+
+#notif-bell{position:relative}
+.notif-badge{display:inline-block;min-width:18px;padding:1px 5px;border-radius:20px;background:#a13731;color:#fff;font-size:11px;font-weight:700;vertical-align:top}
+.notif-drawer{position:fixed;top:0;right:0;width:min(380px,92vw);height:100%;background:#fff;border-left:1px solid #e3e7dd;box-shadow:-12px 0 30px rgba(20,44,37,.14);transform:translateX(102%);transition:transform .22s ease;z-index:60;display:flex;flex-direction:column}
+.notif-drawer[data-open="true"]{transform:none}
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid #eef1e9}
+.notif-head h2{font:20px Georgia,serif;margin:0}
+.notif-list{flex:1;overflow:auto;padding:8px 10px}
+.notif-item{display:block;width:100%;text-align:left;background:#fff;border:1px solid #eef1e9;border-radius:10px;padding:11px 12px;margin:6px 0;cursor:pointer;font:inherit}
+.notif-item:hover{border-color:#cfe0d0;background:#f8fbf7}
+.notif-item[data-unread="true"]{border-left:3px solid #183e32;background:#f4f8f3}
+.notif-item strong{display:block;font-size:14px}
+.notif-item span{display:block;color:#5d7066;font-size:13px;margin-top:3px}
+.notif-item time{display:block;color:#8a9a90;font-size:11px;margin-top:5px}
+.notif-empty{color:#5d7066;padding:18px;font-size:14px}
+.notif-scrim{position:fixed;inset:0;background:rgba(20,44,37,.28);z-index:55;border:0;padding:0}
+.notif-push{margin:10px 10px 2px;padding:12px 13px;border:1px solid #dfe7d8;border-radius:12px;background:#f7faf4}
+.notif-push strong{display:block;font-size:14px;color:#183e32}
+.notif-push p{margin:4px 0 0;font-size:13px;color:#5d7066;line-height:1.45}
+.notif-push .actions{margin-top:9px;display:flex;gap:8px;flex-wrap:wrap}
+.notif-push button{font:inherit;font-size:13px;padding:7px 12px}
+.notif-push[data-state="on"]{border-color:#bcd6bd;background:#f2f8ef}
+.att-section h3{font:19px Georgia,serif;margin:0 0 6px}
+.att-person{border:1px solid #eef1e9;border-radius:10px;padding:12px 13px;margin:9px 0;background:#fff}
+.att-person[data-signal="talk"]{border-left:3px solid #a13731;background:#fdf7f6}
+.att-person[data-signal="watch"]{border-left:3px solid #b08030;background:#fdfaf2}
+.att-person[data-signal="clear"]{border-left:3px solid #4a7a52}
+.att-person[data-signal="no_data"]{border-left:3px solid #cfd8cc;background:#fbfcfa}
+.att-person-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.att-badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;border:1px solid transparent}
+.att-badge[data-tone="ok"]{background:#eef6ec;color:#2f5c37;border-color:#cfe2cd}
+.att-badge[data-tone="warn"]{background:#fdf4e3;color:#7a5a12;border-color:#efdcb4}
+.att-badge[data-tone="alert"]{background:#fbeceb;color:#8e2b25;border-color:#ecccc9}
+.att-badge[data-tone="muted"]{background:#f2f4f0;color:#5d7066;border-color:#e3e8df}
+.att-explain{margin:7px 0 0;font-size:14px;color:#3d5348}
+.att-evidence{margin:7px 0 0;padding-left:18px;font-size:13px;color:#5d7066}
+.att-evidence li{margin:2px 0}
+.att-note-card{border:1px solid #eef1e9;border-radius:10px;padding:12px 13px;margin:9px 0}
+.att-note-card[data-state="disputed"]{border-left:3px solid #b08030}
+.att-reply{background:#f6f8f3;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
+.att-limits ul{margin:8px 0 0;padding-left:20px;font-size:14px;color:#4b5f55}
+.att-station{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f1f4ec;font-size:14px}
+<style>
+/* ── Table monitoring and live floor plan ─────────────────────────────────── */
+.floor-steps{list-style:none;margin:14px 0 0;padding:0}
+.floor-steps>li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:14px;padding:18px 0;border-top:1px solid #e8e8e0}
+.floor-steps>li:first-child{border-top:0;padding-top:6px}
+.floor-steps .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#142c25;color:#e8dcc2;font:600 15px Georgia,serif}
+.floor-steps h3{margin:4px 0 6px;font-size:16px}
+.floor-steps .body>p{margin:0 0 10px}
+.floor-frame{margin-top:12px;border:1px solid #dcdcd2;border-radius:12px;overflow:hidden;background:#f3f2ed;padding:10px}
+.floor-frame canvas{display:block;max-width:100%;height:auto;cursor:crosshair;border-radius:8px;touch-action:none}
+.floor-frame-note{margin:8px 0 0;font-size:12.5px;color:#5d7066}
+.floor-frame-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.floor-frame-actions label{font-size:13px;font-weight:600}
+.floor-cameras,.floor-bounds{margin-top:12px}
+.floor-camera,.floor-bound{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #eef0e6;font-size:14px}
+.floor-test-result{display:block;font-size:12.5px;margin-top:6px;color:#4c6a5d;min-height:0}
+.floor-test-result:empty{display:none}
+.floor-test-result[data-state=checking]{color:#6b7c72}
+.floor-test-result[data-state=ok]{color:#146b45}
+.floor-test-result[data-state=bad]{color:#a13731}
+.floor-health{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;margin:0 0 10px;color:#4c6a5d}
+.floor-health:empty{display:none}
+.floor-health-dot{width:8px;height:8px;border-radius:50%;background:#9aa89f;flex:0 0 auto}
+.floor-health[data-state=ok]{color:#146b45}.floor-health[data-state=ok] .floor-health-dot{background:#1f8a58}
+.floor-health[data-state=bad]{color:#a13731}.floor-health[data-state=bad] .floor-health-dot{background:#a13731}
+.floor-health[data-state=checking] .floor-health-dot{background:#b8862a}
+.floor-health button{min-height:36px;padding:4px 10px;font-size:12.5px}
+.floor-window{display:flex;gap:6px}
+.floor-window button[aria-pressed=true]{background:#162e27;border-color:#162e27;color:#fff}
+.floor-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 18px}
+.floor-metric{background:#fbfaf7;border:1px solid #ebebe3;border-radius:12px;padding:13px 15px}
+.floor-metric span{display:block;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase;color:#6b7c72}
+.floor-metric b{display:block;font:26px/1.2 Georgia,serif;color:#182822;margin:4px 0 2px}
+.floor-metric em{font-style:normal;font-size:12px;color:#6b7c72}
+.floor-hours{display:flex;align-items:flex-end;gap:3px;height:96px;margin:6px 0 4px;padding:8px 6px 0;background:#fbfaf7;border:1px solid #ebebe3;border-radius:10px}
+.floor-hour{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.floor-hour i{display:block;width:100%;min-height:2px;background:#1f8a58;border-radius:3px 3px 0 0;opacity:.85}
+.floor-hour[data-n="0"] i{background:#dfe3da}
+.floor-hour u{font-size:9px;color:#8a9a90;text-decoration:none;height:12px;line-height:12px}
+.floor-hour-note{margin:0 0 16px;font-size:12.5px}
+.floor-table-wrap{overflow-x:auto;margin:6px 0 14px}
+.floor-table{width:100%;border-collapse:collapse;font-size:14px}
+.floor-table caption{caption-side:top;text-align:left;font-size:12.5px;color:#6b7c72;padding-bottom:8px}
+.floor-table th,.floor-table td{padding:9px 10px;border-bottom:1px solid #eef0e6;text-align:left;white-space:nowrap}
+.floor-table thead th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:#6b7c72}
+.floor-table tbody th{font-weight:600;color:#182822}
+.floor-split{font-size:13px;color:#4c6a5d;margin:0 0 6px}
+.floor-source{font-size:12.5px;color:#6b7c72;border-left:3px solid #cfd8cf;padding-left:10px;margin:6px 0 0}
+.floor-recent{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+.floor-recent li{padding:6px 0;border-bottom:1px solid #f1f2ea}
+.floor-url{display:block;font-size:12px;word-break:break-all;font-family:ui-monospace,monospace;color:#6b7c72}
+.floor-camera-actions{display:flex;gap:8px}
+.floor-vision{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 0;padding:12px 14px;border:1px solid #e2e6dc;border-radius:12px;background:#fbfaf7}
+.floor-vision-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px;color:#2c3f37;min-width:0}
+.floor-vision-line b{font-weight:600;color:#182822}
+.floor-vision-dot{width:9px;height:9px;border-radius:50%;background:#9aa89f;flex:0 0 auto}
+.floor-vision[data-state=watching]{border-color:#cfe0d2;background:#f4f8f3}
+.floor-vision[data-state=watching] .floor-vision-dot{background:#1f8a58}
+.floor-vision[data-state=waiting] .floor-vision-dot{background:#b8862a}
+.floor-vision[data-state=error]{border-color:#e8cfcc;background:#fdf6f5}
+.floor-vision[data-state=error] .floor-vision-dot{background:#a13731}
+.floor-vision[data-state=stale]{border-color:#e8ddc7;background:#fdfaf3}
+.floor-vision[data-state=stale] .floor-vision-dot{background:#b8862a}
+.floor-vision[data-state=off] .floor-vision-dot{background:#9aa89f}
+.floor-vision button{min-height:38px;padding:6px 14px;font-size:13px}
+.floor-vision-gate{margin:6px 0 0;font-size:12px}
+.floor-vision-gate:empty{display:none}
+.floor-vision-note{font-size:12px;margin:8px 0 0}
+.floor-draw-actions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.floor-import{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 0;padding:12px;border:1px dashed #d9dcd2;border-radius:10px;background:#fbfaf7}
+.floor-import .muted{font-size:12.5px;flex:1 1 220px;min-width:0}
+.floor-waiter-pick{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#4c6a5d}
+.floor-waiter-pick select{min-height:38px;padding:4px 8px;font-size:13px;min-width:130px}
+.floor-noshape{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+.floor-waiter{font-size:12.5px}
+.floor-row[data-mine=true]{box-shadow:inset 0 0 0 2px #cfe0d0}
+.floor-filter{display:flex;gap:6px;margin:0 0 12px}
+.floor-filter button[aria-pressed=true]{background:#162e27;border-color:#162e27;color:#fff}
+.floor-footnote{font-size:12.5px;border-left:3px solid #cfd8cf;padding-left:10px;margin-top:14px}
+.floor-mount{margin-top:6px}
+.floor-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
+.floor-live{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:999px;background:#f1f4ee;color:#41564b;margin:0}
+.floor-dot{width:8px;height:8px;border-radius:50%;background:#9aa89f;display:inline-block}
+.floor-live[data-state=live] .floor-dot{background:#1f8a58;box-shadow:0 0 0 3px #1f8a5822;animation:floorPulse 2.4s ease-in-out infinite}
+.floor-live[data-state=polling] .floor-dot{background:#b8862a}
+.floor-live[data-state=offline] .floor-dot{background:#a13731}
+@keyframes floorPulse{50%{box-shadow:0 0 0 6px #1f8a5811}}
+.floor-strip{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.floor-count{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;background:var(--wash);color:var(--ink);font-size:13px}
+.floor-count b{font-size:20px;font-family:Georgia,serif;line-height:1}
+.floor-stage{margin:0 -4px;border-radius:14px;overflow:hidden;background:#12211c;min-height:180px;display:flex;justify-content:center}
+.floor-stage canvas{display:block;max-width:100%}
+.floor-empty{text-align:center;color:#e8eee9;font-size:13px;margin:12px 0 0;padding:0 14px}
+.floor-legend{list-style:none;display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 16px;padding:0;font-size:12.5px;color:#4c6a5d}
+.floor-legend span{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.floor-rows{display:grid;gap:10px}
+.floor-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border:1px solid #e8e8e0;border-left:4px solid var(--row,#cfd8cf);border-radius:10px;background:#fff}
+.floor-row[data-status=READY]{--row:#16784c}
+.floor-row[data-status=OCCUPIED]{--row:#9d2f29}
+.floor-row[data-status=TO_CLEAN]{--row:#b8862a}
+.floor-row[data-status=SERVICE_ALERT]{--row:#b3261e;animation:floorAlert 1.6s ease-in-out infinite}
+@keyframes floorAlert{50%{background:#fdeceb}}
+.floor-row-main{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px}
+.floor-chip{padding:2px 9px;border-radius:999px;background:var(--wash);color:var(--ink);font-size:12px;font-weight:600}
+.floor-timer{font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;color:#3d5348;background:#f2f4ee;border-radius:6px;padding:2px 7px}
+.floor-due{font-size:12px}
+.floor-row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.floor-row-actions button{min-height:44px;padding:8px 14px;font-size:13px}
+@media(prefers-reduced-motion:reduce){.floor-live .floor-dot{animation:none}.floor-row[data-status=SERVICE_ALERT]{animation:none;background:#fdeceb}}
+@media(max-width:620px){.floor-steps>li{grid-template-columns:30px minmax(0,1fr);gap:10px}.floor-steps .num{width:28px;height:28px;font-size:13px}.floor-row{flex-direction:column;align-items:flex-start}}
+</style>
+<style>body{margin:0;background:#f5f6ef} .wrap{max-width:940px;margin:0 auto;padding:26px 18px 60px}
+.banner{border:1px solid #d8cfbe;background:#fffdf7;border-radius:14px;padding:14px 18px;margin-bottom:20px}
+.banner strong{display:block;margin-bottom:4px}</style></head><body><div class="wrap">
+<div class="banner"><strong>Preview with sample data — no camera and no model is connected</strong>
+<span class="muted">The real panel from inside iHotel. Buttons are inert here.</span></div>
+<div id="ppe-mount"></div></div>
+<script>
+window.hotel = { id: 'demo' };
+window.db = { rpc: async (n) => {
+  if (n === 'ppe_report') return { data: {"enabled": false, "model": null, "last_eval": null, "min_precision": 0.9, "counts": {"needs_review": 2, "confirmed": 0, "cleared": 1}, "events": [{"id": 2, "station": "Hot prep line", "ppe_class": "hairnet", "confidence": 0.91, "state": "needs_review", "note": null, "at": "2026-11-11T19:42:00+00:00"}, {"id": 3, "station": "Cold larder", "ppe_class": "gloves", "confidence": 0.78, "state": "needs_review", "note": null, "at": "2026-11-11T19:20:00+00:00"}, {"id": 1, "station": "Hot prep line", "ppe_class": "hairnet", "confidence": 0.88, "state": "reviewed_ok", "note": "Headscarf, not a missing hairnet. Cleared after watching the live camera.", "at": "2026-11-10T13:05:00+00:00"}], "checks": [{"key": "hairnet", "label": "Hairnet", "state": "needs_model", "why": "No trained model is bundled. This needs several hundred labelled frames from this kitchen, and a person checking the model frame by frame before it is switched on."}, {"key": "apron", "label": "Apron", "state": "needs_model", "why": "A folded apron, a towel over the shoulder and a dark overall all look alike to a camera."}, {"key": "gloves", "label": "Gloves", "state": "needs_model", "why": "Gloves are the hardest of the three at CCTV distance, and the most likely to be wrong."}], "not_measured": ["Whether the person meant to breach a rule. A chef who stepped out to fetch stock is not the same as one who never wore a hairnet.", "Who the person is. Events attach to a station zone, and no staff identity is stored with them.", "Hair length, medical exemptions or religious headwear that may legally replace a hairnet in your jurisdiction.", "Anything the camera did not see - including a person behind another person, or someone off-frame."], "rules": {"review_required": true, "two_frame_confirmation": true}}, error: null };
+  return { data: null, error: null };
+} };
+</script><script>/* Zone watch — what the camera is allowed to say, and what it is not.
+ *
+ * Rules this file follows, and the tests enforce:
+ *   • the "cannot do" list is printed above the camera's readings, not below them;
+ *   • a check that is not configured says so — it never reads as "all clear";
+ *   • a zone reading is a prompt to go and look, never a conclusion;
+ *   • the queue count is described as approximate wherever it appears;
+ *   • an alert names a place and a time, never a person.
+ */
+(function () {
+  'use strict';
+
+  const escHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const STATE = {
+    ok: { text: 'Clear', tone: 'ok' },
+    over: { text: 'Queue over limit', tone: 'alert' },
+    breach: { text: 'Entered outside hours', tone: 'alert' },
+    blocked: { text: 'Someone is there', tone: 'warn' },
+    unattended: { text: 'Nobody there', tone: 'muted' }
+  };
+
+  const KIND_LABEL = {
+    queue: 'Waiting area', counter: 'Counter / till', restricted: 'Storeroom / cellar',
+    exit: 'Fire exit', station: 'Kitchen station', table: 'Table'
+  };
+
+  const minutes = (value) => {
+    if (value === null || value === undefined) return '—';
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '—';
+    if (n < 1) return `${Math.round(n * 60)}s`;
+    if (n < 90) return `${n % 1 === 0 ? n : n.toFixed(1)} min`;
+    return `${Math.floor(n / 60)}h ${Math.round(n % 60)}m`;
+  };
+
+  const when = (value) => {
+    if (!value) return 'never';
+    const diff = (Date.now() - new Date(value).getTime()) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} hr ago`;
+    return new Date(value).toLocaleString();
+  };
+
+  function badge(item) {
+    const b = STATE[item] || STATE.ok;
+    return `<span class="att-badge" data-tone="${b.tone}">${escHtml(b.text)}</span>`;
+  }
+
+  function checksPanel(checks) {
+    const configured = checks.filter((c) => c.state === 'configured');
+    const missing = checks.filter((c) => c.state !== 'configured');
+    return `<section class="panel att-limits" aria-labelledby="zw-h-limits">
+      <h3 id="zw-h-limits">What this camera setup can and cannot see</h3>
+      <p class="muted">Every check is listed with its real state. A check that is not set up says so — it never quietly reports "all clear".</p>
+      <ul>${configured.map((c) => `<li><strong>${escHtml(c.label)}</strong> — watching. ${escHtml(c.why)}</li>`).join('') || '<li>No check is set up yet.</li>'}</ul>
+      <h4>Not measured</h4>
+      <ul>${missing.map((c) => `<li><strong>${escHtml(c.label)}</strong> — not set up. ${escHtml(c.why)}</li>`).join('') || '<li>Every check is set up.</li>'}</ul>
+      <p class="notice">A camera tells you a place is busy or empty. It does not tell you whether a person is working, wearing a hairnet, or stealing. Anything it flags is a reason to go and look — not a finding.</p>
+    </section>`;
+  }
+
+  function zoneRow(z) {
+    const facts = [];
+    if (z.kind === 'queue' && z.count_limit != null) facts.push(`limit ${z.count_limit}`);
+    if (z.kind === 'restricted') {
+      facts.push(z.hours_configured ? `may be entered ${escHtml(z.allowed_from)}–${escHtml(z.allowed_to)}` : 'no hours set');
+    }
+    if (z.stale) facts.push('camera has stopped reporting');
+    else facts.push(`seen ${escHtml(when(z.last_seen))}`);
+    const people = z.kind === 'queue' ? `${z.present} waiting` : `${z.present} person${z.present === 1 ? '' : 's'}`;
+    return `<div class="att-station" data-zone="${escHtml(z.name)}" data-state="${escHtml(z.state)}">
+      <div><strong>${escHtml(z.name)}</strong>
+        <div class="muted">${escHtml(KIND_LABEL[z.kind] || z.kind)} · ${escHtml(people)}${facts.length ? ' · ' + facts.join(' · ') : ''}</div></div>
+      ${z.stale ? '<span class="att-badge" data-tone="muted">No reading</span>' : badge(z.state)}
+    </div>`;
+  }
+
+  async function renderZoneWatch(mountId) {
+    const el = document.getElementById(mountId);
+    if (!el) return;
+    const propertyId = hotel?.id;
+    el.innerHTML = '<p class="muted">Reading the zones…</p>';
+    let result;
+    try { result = await db.rpc('zone_watch_report', { p_hotel: propertyId }); }
+    catch { el.innerHTML = '<div class="panel error">Could not load the zones. Check your connection.</div>'; return; }
+    if (hotel?.id !== propertyId || !document.getElementById(mountId)) return;
+    if (result.error) {
+      el.innerHTML = `<div class="panel error">${escHtml(/not authorized/i.test(result.error.message)
+        ? 'Only an owner or manager can open Zone watch.'
+        : result.error.message)}</div>`;
+      return;
+    }
+    const report = result.data || {};
+    const zones = Array.isArray(report.zones) ? report.zones : [];
+    const alerts = Array.isArray(report.alerts) ? report.alerts : [];
+    const checks = Array.isArray(report.checks) ? report.checks : [];
+
+    el.innerHTML = `
+      <section class="panel">
+        <h2>Zone watch</h2>
+        <p class="muted">Polygons drawn on the same cameras as the floor plan. A zone answers one question — how many people are in this place right now — and it asks you to look, never to conclude.</p>
+      </section>
+      ${checks.length ? checksPanel(checks) : ''}
+      <section class="panel att-section" aria-labelledby="zw-h-zones">
+        <h3 id="zw-h-zones">Zones right now</h3>
+        ${zones.length
+          ? `<p class="muted">Counting a crowd is approximate: a person standing behind another person is missed. Treat a count as "at least".</p>
+             ${zones.map(zoneRow).join('')}`
+          : `<p class="muted">No zones have been drawn yet. Open the floor plan, draw a polygon over the waiting area, the storeroom, the till or the fire exit, and give it a type.</p>`}
+      </section>
+      <section class="panel att-section" aria-labelledby="zw-h-alerts">
+        <h3 id="zw-h-alerts">Zone alerts, last 24 hours</h3>
+        ${alerts.length
+          ? alerts.map((a) => `<article class="att-note-card"><div class="att-person-head">
+              <div><strong>${escHtml(a.title)}</strong><div class="muted">${escHtml(when(a.at))}</div></div></div>
+              <p>${escHtml(a.body)}</p></article>`).join('')
+          : '<p class="muted">No zone alerts in the last day.</p>'}
+      </section>`;
+  }
+
+  /* ── pass → table, and the two things that leak money ─────────────────────*/
+  async function renderServiceSpeed(mountId) {
+    const el = document.getElementById(mountId);
+    if (!el) return;
+    const propertyId = hotel?.id;
+    el.innerHTML = '<p class="muted">Reading the pass and the floor…</p>';
+    let speed;
+    let anomalies;
+    try {
+      speed = await db.rpc('service_speed_report', { p_hotel: propertyId });
+      anomalies = await db.rpc('service_anomalies', { p_hotel: propertyId });
+    } catch { el.innerHTML = '<div class="panel error">Could not load service speed. Check your connection.</div>'; return; }
+    if (hotel?.id !== propertyId || !document.getElementById(mountId)) return;
+    if (speed?.error) {
+      el.innerHTML = `<div class="panel error">${escHtml(/not authorized/i.test(speed.error.message)
+        ? 'Only an owner or manager can open Service speed.'
+        : speed.error.message)}</div>`;
+      return;
+    }
+    const s = speed.data || {};
+    const a = anomalies?.error ? {} : (anomalies?.data || {});
+    const hours = Array.isArray(s.by_hour) ? s.by_hour : [];
+    const walkouts = Array.isArray(a.walkouts) ? a.walkouts : [];
+    const voids = Array.isArray(a.voids) ? a.voids : [];
+
+    el.innerHTML = `
+      <section class="panel">
+        <h2>Pass to table</h2>
+        <p class="muted">Two legs, both from timestamps iHotel already writes. Kitchen: order placed → marked ready. Floor: ready → bill closed.</p>
+        <p class="muted"><strong>${escHtml(s.measures?.floor_leg || '')}</strong></p>
+        <p class="muted">Median pass time over the last ${escHtml(s.window_days ?? 14)} days: ${minutes(s.hotel_kitchen_median_minutes)}.</p>
+      </section>
+      <section class="panel att-section" aria-labelledby="zw-h-hours">
+        <h3 id="zw-h-hours">By hour of day</h3>
+        ${hours.length
+          ? `<table class="att-table"><thead><tr><th>Hour</th><th>Orders</th><th>Kitchen</th><th>Floor</th></tr></thead><tbody>
+              ${hours.map((h) => `<tr><td>${String(h.hour).padStart(2, '0')}:00</td><td>${escHtml(h.orders)}</td>
+                <td>${minutes(h.kitchen_minutes)}</td><td>${minutes(h.floor_minutes)}</td></tr>`).join('')}
+             </tbody></table>
+             <p class="muted">${escHtml(s.limits?.note || '')}</p>`
+          : '<p class="muted">No completed orders in this window yet.</p>'}
+      </section>
+      <section class="panel att-section" aria-labelledby="zw-h-walk">
+        <h3 id="zw-h-walk">Tables that filled and emptied without an order</h3>
+        <p class="muted">${escHtml(a.not_measured?.[0] || '')}</p>
+        ${walkouts.length
+          ? walkouts.map((w) => `<div class="att-station"><div><strong>${escHtml(w.table || 'Table')}</strong>
+              <div class="muted">sat ${minutes(w.minutes_seated)} · left ${escHtml(when(w.left_at))}</div></div></div>`).join('')
+          : '<p class="muted">None in this window.</p>'}
+      </section>
+      <section class="panel att-section" aria-labelledby="zw-h-voids">
+        <h3 id="zw-h-voids">Cancellations</h3>
+        <p class="muted">${escHtml(a.not_measured?.[1] || '')}</p>
+        ${voids.length
+          ? voids.map((v) => `<div class="att-station"><div><strong>${escHtml(v.table || 'Table')} · ${escHtml(v.total)}</strong>
+              <div class="muted">cancelled ${escHtml(when(v.cancelled_at))} by ${escHtml(v.by || 'unknown')}${v.flags ? ' · ' + escHtml(v.flags) : ''}${v.counter_people_before === null ? ' · no counter zone, so counter presence is not known' : ' · ' + escHtml(v.counter_people_before) + ' at the counter'}</div></div></div>`).join('')
+          : '<p class="muted">No cancellations in this window.</p>'}
+      </section>`;
+  }
+
+
+  /* ── PPE: a model that must earn the right to be trusted ──────────────────*/
+  const PPE_STATE = {
+    needs_review: { text: 'Needs your eyes', tone: 'warn' },
+    reviewed_violation: { text: 'Confirmed by a manager', tone: 'alert' },
+    reviewed_ok: { text: 'Cleared — camera was wrong', tone: 'ok' },
+    discarded: { text: 'Discarded', tone: 'muted' }
+  };
+
+  async function renderPpePanel(mountId) {
+    const el = document.getElementById(mountId);
+    if (!el) return;
+    const propertyId = hotel?.id;
+    el.innerHTML = '<p class="muted">Reading the PPE checks…</p>';
+    let result;
+    try { result = await db.rpc('ppe_report', { p_hotel: propertyId }); }
+    catch { el.innerHTML = '<div class="panel error">Could not load the PPE panel. Check your connection.</div>'; return; }
+    if (hotel?.id !== propertyId || !document.getElementById(mountId)) return;
+    if (result.error) {
+      el.innerHTML = `<div class="panel error">${escHtml(/not authorized/i.test(result.error.message)
+        ? 'Only an owner or manager can open the PPE panel.'
+        : result.error.message)}</div>`;
+      return;
+    }
+    const r = result.data || {};
+    const events = Array.isArray(r.events) ? r.events : [];
+    const checks = Array.isArray(r.checks) ? r.checks : [];
+    const counts = r.counts || {};
+    const evalInfo = r.last_eval;
+
+    el.innerHTML = `
+      <section class="panel">
+        <h2>Kitchen hygiene checks</h2>
+        <p class="muted">${r.enabled
+          ? 'PPE checks are on, using ' + escHtml(r.model?.name || 'a trained model') + '.'
+          : 'PPE checks are <strong>not on</strong>. No hairnet, apron or glove detection is running at this hotel.'}</p>
+      </section>
+      <section class="panel att-limits" aria-labelledby="ppe-h-limits">
+        <h3 id="ppe-h-limits">Before this can flag anyone</h3>
+        <ul>
+          <li><strong>It needs a trained model.</strong> The camera software that ships with iHotel sees people, not clothing, so hairnets, aprons and gloves need a model trained on this kitchen's own footage.</li>
+          <li><strong>It needs an evaluation on ${escHtml(evalInfo?.frames ?? 200)}+ of your frames.</strong> ${evalInfo
+            ? `Last run: ${escHtml(evalInfo.frames)} frames, ${Math.round(Number(evalInfo.precision) * 100)}% precision, ${Math.round(Number(evalInfo.recall) * 100)}% recall.`
+            : 'None has been run yet, so nothing can be switched on.'}</li>
+          <li><strong>It never becomes a breach by itself.</strong> Two frames must agree, then a manager must look and write what they saw. A false alarm costs one sentence to clear.</li>
+          <li><strong>It records a station, not a person.</strong> No staff name or id is attached to a sighting.</li>
+        </ul>
+        <p class="notice">A camera will also misread a headscarf, a folded apron or a towel over a shoulder. Nothing on this page should be used to discipline anyone without a manager having watched the live camera first.</p>
+      </section>
+      <section class="panel att-section" aria-labelledby="ppe-h-checks">
+        <h3 id="ppe-h-checks">What each check needs</h3>
+        ${checks.map((c) => `<div class="att-station"><div><strong>${escHtml(c.label)}</strong>
+          <div class="muted">${escHtml(c.why)}</div></div>
+          <span class="att-badge" data-tone="muted">${escHtml(c.state === 'needs_model' ? 'Needs a trained model' : c.state)}</span></div>`).join('')}
+      </section>
+      <section class="panel att-section" aria-labelledby="ppe-h-events">
+        <h3 id="ppe-h-events">Sightings to review</h3>
+        <p class="muted">${Number(counts.needs_review || 0)} waiting · ${Number(counts.confirmed || 0)} confirmed by a manager · ${Number(counts.cleared || 0)} cleared as camera errors.</p>
+        ${events.length ? events.map((e) => `<article class="att-note-card" data-ppe="${escHtml(e.id)}" data-state="${escHtml(e.state)}">
+          <div class="att-person-head">
+            <div><strong>${escHtml(e.station)}</strong>
+              <div class="muted">${escHtml(e.ppe_class)} · ${Math.round(Number(e.confidence) * 100)}% sure · ${escHtml(when(e.at))}</div></div>
+            <span class="att-badge" data-tone="${(PPE_STATE[e.state] || PPE_STATE.needs_review).tone}">${escHtml((PPE_STATE[e.state] || PPE_STATE.needs_review).text)}</span>
+          </div>
+          ${e.note ? `<p class="att-reply">${escHtml(e.note)}</p>` : ''}
+          ${e.state === 'needs_review' ? `<div class="field"><label for="ppe-note-${escHtml(e.id)}">What did you see on the camera or on the floor?</label>
+            <textarea id="ppe-note-${escHtml(e.id)}" rows="2" maxlength="500"></textarea></div>
+            <div class="actions">
+              <button type="button" class="primary" data-ppe-confirm="${escHtml(e.id)}">Confirm breach</button>
+              <button type="button" data-ppe-clear="${escHtml(e.id)}">Camera was wrong</button>
+            </div>` : ''}
+        </article>`).join('') : '<p class="muted">No sightings recorded. With no trained model, this stays empty — an empty list is not proof that everyone complied.</p>'}
+      </section>
+      <section class="panel att-limits">
+        <h3>What this cannot measure</h3>
+        <ul>${(r.not_measured || []).map((n) => `<li>${escHtml(n)}</li>`).join('')}</ul>
+      </section>`;
+
+    const send = async (id, state) => {
+      const box = document.getElementById(`ppe-note-${id}`);
+      const note = box ? box.value.trim() : '';
+      if (state === 'reviewed_violation' && note.length < 10) {
+        if (box) box.focus();
+        return;
+      }
+      const response = await db.rpc('ppe_review', { p_event: Number(id), p_state: state, p_note: note });
+      if (response.error) return;
+      await renderPpePanel(mountId);
+    };
+    el.querySelectorAll('[data-ppe-confirm]').forEach((b) => {
+      b.onclick = () => send(b.dataset.ppeConfirm, 'reviewed_violation');
+    });
+    el.querySelectorAll('[data-ppe-clear]').forEach((b) => {
+      b.onclick = () => send(b.dataset.ppeClear, 'reviewed_ok');
+    });
+  }
+
+  window.iHotelZones = { renderZoneWatch, renderServiceSpeed, renderPpePanel };
+
+})();
+</script>
+<script>iHotelZones.renderPpePanel('ppe-mount');</script></body></html>

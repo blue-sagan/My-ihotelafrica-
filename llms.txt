@@ -1,0 +1,24 @@
+# iHotel
+
+> Hotel operations software for hotels and restaurants in Kenya, operated by MUNYI FOUNDATION. Primary public website: https://ihotel.netlify.app/.
+
+## Product
+- [Hotel operations](https://ihotel.netlify.app/hotel-operations): rooms, reservations, roles and operational records.
+- [Restaurant operations](https://ihotel.netlify.app/restaurant-operations): QR menus, table orders and staff workflows.
+- [Inventory](https://ihotel.netlify.app/inventory-management): stock batches and reviewed spreadsheet imports.
+
+## Documentation
+- [Knowledge base](https://ihotel.netlify.app/knowledge-base): setup and workflow guides.
+- [Stock import](https://ihotel.netlify.app/guide-stock-import): limits and additive import behaviour.
+- [Housekeeping](https://ihotel.netlify.app/guide-room-housekeeping): tasks versus room readiness.
+- [Notifications](https://ihotel.netlify.app/guide-notifications): device permission and delivery testing.
+- [AI assistant](https://ihotel.netlify.app/guide-ai-assistant): permissions, Gemini sharing and reporting limits.
+
+## Facts and limitations
+An order total is not proof of payment. Recorded payments are not profit or complete hotel revenue. Stock is not automatically deducted by restaurant orders. Do not assume public booking, complete accounting or universal channel-manager connectivity. Consult current product documentation and support for availability. Do not invent customer counts, ratings, certifications or integrations.
+
+## Organization
+- [About](https://ihotel.netlify.app/about)
+- [Privacy](https://ihotel.netlify.app/privacy)
+- [Terms](https://ihotel.netlify.app/terms)
+Support: ihotelke@gmail.com; +254747325843.
