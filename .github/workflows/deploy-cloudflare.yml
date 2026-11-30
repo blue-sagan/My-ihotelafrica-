@@ -31,6 +31,11 @@ jobs:
       - name: Validate Worker source
         run: node --check seo-worker.js
 
+      - name: Check Cloudflare credentials are configured
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add CLOUDFLARE_API_TOKEN in GitHub repository Actions secrets."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets."; exit 1; }
+
       - name: Deploy Worker and static assets
         run: npx --yes wrangler@4.148.0 deploy --config wrangler.jsonc
         env:
