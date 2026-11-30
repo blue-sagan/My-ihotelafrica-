@@ -1,5 +1,5 @@
 /* Cache only public app assets. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v14';
+const CACHE = 'ihotel-static-v15';
 const STATIC = ['/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js', '/assets/backgrounds/hotel-rotation.webp', '/offline.html', '/qrcode.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png'];
 self.addEventListener('install', event => {
   // Cloudflare serves this site with ".html" dropped from URLs, so a request for
@@ -7,14 +7,16 @@ self.addEventListener('install', event => {
   // install on one bad response, which would leave the phone with no offline page.
   // Fetch each file, follow whatever redirect the host sends, store it under the
   // name we look it up by, and never let one missing asset break the install.
-  event.waitUntil(caches.open(CACHE).then(cache => Promise.all(STATIC.map(async (path) => {
-    try {
-      const response = await fetch(path, { cache: 'reload' });
-      if (response && response.ok) await cache.put(path, response);
-    } catch (error) {
-      // A single asset that will not load is not a reason to fail the install.
-    }
-  }))));
+  event.waitUntil(
+    caches.open(CACHE).then(cache => Promise.all(STATIC.map(async (path) => {
+      try {
+        const response = await fetch(path, { cache: 'reload' });
+        if (response && response.ok) await cache.put(path, response);
+      } catch (error) {
+        // A single asset that will not load is not a reason to fail the install.
+      }
+    }))).then(() => self.skipWaiting())
+  );
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('ihotel-static-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
