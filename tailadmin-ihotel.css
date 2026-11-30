@@ -93,3 +93,26 @@ body.platform-admin-mode>header .brand img{width:34px!important;height:34px!impo
 body.platform-admin-mode>main{max-width:1440px!important;margin:0 auto!important;padding:32px 28px 64px!important;min-height:calc(100vh - 72px)}
 body.platform-admin-mode>footer{margin:0!important}
 @media(max-width:760px){body.platform-admin-mode>header{padding:10px 14px!important;flex-wrap:wrap!important}body.platform-admin-mode>main{padding:20px 14px 36px!important}}
+/* Owner command centre cards and charts use the same dashboard visual language. */
+.workspace-mode #overview-counts .cc-head{padding:8px 0 22px!important;align-items:flex-end!important}
+.workspace-mode #overview-counts .cc-kicker{color:#1570ef!important;font-weight:750!important;letter-spacing:.12em!important}
+.workspace-mode #overview-counts .cc-head h2{margin:8px 0!important;color:#101828!important;font:700 24px/1.25 ui-sans-serif,system-ui,sans-serif!important;letter-spacing:-.5px!important}
+.workspace-mode #overview-counts .cc-head p{color:#667085!important}
+.workspace-mode #overview-counts .cc-metrics{gap:14px!important}
+.workspace-mode #overview-counts .cc-card{min-height:128px!important;padding:19px!important;gap:10px!important;border:1px solid #eaecf0!important;border-radius:12px!important;background:#fff!important;color:#344054!important;box-shadow:0 1px 2px #10182808!important;font-family:ui-sans-serif,system-ui,sans-serif!important}
+.workspace-mode #overview-counts .cc-card:first-child{background:#fff!important;color:#344054!important}
+.workspace-mode #overview-counts .cc-card:hover{border-color:#84caff!important;background:#fcfcfd!important}
+.workspace-mode #overview-counts .cc-card span{color:#667085!important;font-size:12px!important;font-weight:550!important}
+.workspace-mode #overview-counts .cc-card strong{color:#101828!important;font:700 26px/1.15 ui-sans-serif,system-ui,sans-serif!important;letter-spacing:-.6px!important}
+.workspace-mode #overview-counts .cc-card small{color:#667085!important;font-size:10px!important}
+.workspace-mode #overview-counts .cc-content{gap:16px!important;margin-top:18px!important}
+.workspace-mode #overview-counts .cc-box{padding:21px!important;border:1px solid #eaecf0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 1px 2px #10182808!important}
+.workspace-mode #overview-counts .cc-box h3{color:#101828!important;font:650 17px/1.35 ui-sans-serif,system-ui,sans-serif!important;letter-spacing:-.2px!important}
+.workspace-mode #overview-counts .cc-box p,.workspace-mode #overview-counts .cc-row,.workspace-mode #overview-counts .cc-row small{color:#667085!important}
+.workspace-mode #overview-counts .cc-row{border-top:1px solid #f2f4f7!important}
+.workspace-mode #overview-counts .cc-bar i{background:#84adf7!important;border-radius:5px 5px 0 0!important}
+.workspace-mode #overview-counts .cc-bar:last-child i{background:#1570ef!important}
+.workspace-mode #overview-counts .cc-foot{color:#667085!important}
+@media(max-width:1100px){.workspace-mode #overview-counts .cc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){.workspace-mode #overview-counts .cc-head{align-items:flex-start!important;flex-direction:column!important}.workspace-mode #overview-counts .cc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}.workspace-mode #overview-counts .cc-card{min-height:112px!important;padding:15px!important}.workspace-mode #overview-counts .cc-card strong{font-size:22px!important}.workspace-mode #overview-counts .cc-content{grid-template-columns:1fr!important}.workspace-mode #overview-counts .cc-box{padding:17px!important}}
+@media(max-width:380px){.workspace-mode #overview-counts .cc-metrics{grid-template-columns:1fr!important}}

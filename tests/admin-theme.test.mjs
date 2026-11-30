@@ -42,3 +42,9 @@ test('platform admin gets its own layout mode and clears it when returning to si
   assert.match(admin, /platform-admin-mode/);
   assert.match(app, /classList\.remove\('workspace-mode','platform-admin-mode'\)/);
 });
+
+test('owner command-centre metrics and chart panels receive the TailAdmin card treatment', () => {
+  assert.match(css, /#overview-counts\s+\.cc-card/);
+  assert.match(css, /#overview-counts\s+\.cc-box/);
+  assert.match(css, /#overview-counts\s+\.cc-bar/);
+});
