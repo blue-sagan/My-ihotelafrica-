@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../tailadmin-ihotel.css', import.meta.url), 'utf8');
+const overrides = readFileSync(new URL('../admin-backgrounds.css', import.meta.url), 'utf8');
 
 test('iHotel loads the TailAdmin-inspired admin theme without replacing its app shell', () => {
   assert.match(html, /tailadmin-ihotel\.css/);
@@ -48,4 +49,11 @@ test('owner command-centre metrics and chart panels receive the TailAdmin card t
   assert.match(css, /#overview-counts\s+\.cc-card/);
   assert.match(css, /#overview-counts\s+\.cc-box/);
   assert.match(css, /#overview-counts\s+\.cc-bar/);
+});
+
+test('workspace drawer does not animate on open and mobile navigation has comfortable tap targets', () => {
+  assert.match(overrides, /#workspace-drawer\[open\][^{]*\{[^}]*animation:\s*none/s);
+  assert.match(overrides, /@media\s*\(max-width:\s*760px\)[\s\S]*#workspace-drawer\[open\][^{]*\{[^}]*width:\s*min\(92vw,\s*360px\)/s);
+  assert.match(overrides, /#workspace-drawer \.tabs button\s*\{[^}]*min-height:\s*54px/s);
+  assert.match(overrides, /#workspace-drawer \.tabs button\s*\{[^}]*font-size:\s*15px/s);
 });

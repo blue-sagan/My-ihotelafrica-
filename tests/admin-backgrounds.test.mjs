@@ -20,3 +20,8 @@ test('hotel background layer stays behind content and preserves green navigation
   assert.ok(css.includes('pointer-events: none'));
   assert.ok(css.includes('background: #142c25'));
 });
+
+test('hotel photography remains clearly visible behind admin content', () => {
+  assert.match(css, /linear-gradient\(115deg,\s*rgba\(246,247,241,\.4[0-9]\)/);
+  assert.match(css, /linear-gradient\(rgba\(246,247,241,\.5[0-9]\)/);
+});
