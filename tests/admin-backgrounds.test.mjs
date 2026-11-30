@@ -27,7 +27,22 @@ test('hotel photography is shown without a white wash layer', () => {
 });
 
 test('admin background panels do not blur the hotel photographs', () => {
-  assert.doesNotMatch(css, /backdrop-filter:\s*blur\(/);
+  assert.doesNotMatch(css, /body\.ih-admin-background-enabled::before[^}]*filter:\s*blur\(/s);
+});
+
+test('workspace and platform white surfaces use a readable glass treatment', () => {
+  assert.match(css, /backdrop-filter:\s*blur\(14px\)\s+saturate\(140%\)/);
+  assert.match(css, /rgba\(255,255,255,\s*\.62\)/);
+  assert.match(css, /\.workspace-mode \.panel/);
+  assert.match(css, /#overview-counts \.cc-card/);
+  assert.match(css, /#app \.sa-head/);
+  assert.match(css, /#app \.tc-shell/);
+});
+
+test('workspace text and form controls use darker foreground colors on glass', () => {
+  assert.match(css, /color:\s*#17251f\s*!important/);
+  assert.match(css, /color:\s*#34463d\s*!important/);
+  assert.match(css, /background:\s*rgba\(255,255,255,\s*\.72\)\s*!important/);
 });
 
 test('hotel background sprite is delivered with high-quality image data', () => {

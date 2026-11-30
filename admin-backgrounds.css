@@ -113,3 +113,138 @@ body.workspace-mode #workspace-drawer[open] {
     font-size: 11px !important;
   }
 }
+
+/* Consistent glass surfaces for every admin workspace while keeping text crisp. */
+body.ih-admin-background-enabled.workspace-mode,
+body.ih-admin-background-enabled.platform-admin-mode {
+  --ih-admin-ink: #17251f;
+  --ih-admin-muted: #34463d;
+  --ih-admin-line: rgba(255,255,255,.58);
+}
+body.ih-admin-background-enabled.workspace-mode .panel,
+body.ih-admin-background-enabled.platform-admin-mode .panel,
+body.ih-admin-background-enabled.workspace-mode #overview-counts .grid > div,
+body.ih-admin-background-enabled.workspace-mode #overview-counts .cc-card,
+body.ih-admin-background-enabled.workspace-mode #overview-counts .cc-box,
+body.ih-admin-background-enabled #app .sa-head,
+body.ih-admin-background-enabled #app .sa-stats > div,
+body.ih-admin-background-enabled #app .sa-scroll,
+body.ih-admin-background-enabled #app .tc-shell,
+body.ih-admin-background-enabled #app .tc-main,
+body.ih-admin-background-enabled #app .tc-sidebar,
+body.ih-admin-background-enabled #app .tc-chat-head,
+body.ih-admin-background-enabled #app .tc-composer,
+body.ih-admin-background-enabled .notif-drawer,
+body.ih-admin-background-enabled .notif-item,
+body.ih-admin-background-enabled .att-person,
+body.ih-admin-background-enabled .floor-row,
+body.ih-admin-background-enabled .menu-metrics,
+body.ih-admin-background-enabled .menu-dish,
+body.ih-admin-background-enabled .menu-empty,
+body.ih-admin-background-enabled .visual-layouts .template-option,
+body.ih-admin-background-enabled .custom-cover-options label,
+body.ih-admin-background-enabled .custom-cover-panel,
+body.ih-admin-background-enabled .layout-detail {
+  background: rgba(255,255,255,.62) !important;
+  border-color: rgba(255,255,255,.68) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  box-shadow: 0 8px 28px rgba(12,32,24,.10), inset 0 1px rgba(255,255,255,.48) !important;
+}
+body.ih-admin-background-enabled #app .tc-sidebar {
+  background: rgba(241,247,243,.58) !important;
+  border-right-color: rgba(255,255,255,.66) !important;
+}
+body.ih-admin-background-enabled #app .tc-message,
+body.ih-admin-background-enabled #app .tc-message.mine {
+  background: rgba(255,255,255,.62) !important;
+  border-color: rgba(255,255,255,.74) !important;
+  backdrop-filter: blur(10px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+}
+body.ih-admin-background-enabled #app .sa-table th {
+  background: rgba(244,248,245,.72) !important;
+  color: #26372f !important;
+}
+body.ih-admin-background-enabled.workspace-mode input,
+body.ih-admin-background-enabled.workspace-mode select,
+body.ih-admin-background-enabled.workspace-mode textarea,
+body.ih-admin-background-enabled.platform-admin-mode input,
+body.ih-admin-background-enabled.platform-admin-mode select,
+body.ih-admin-background-enabled.platform-admin-mode textarea {
+  background: rgba(255,255,255,.72) !important;
+  color: #17251f !important;
+  border-color: rgba(57,83,68,.28) !important;
+  backdrop-filter: blur(8px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(125%) !important;
+}
+body.ih-admin-background-enabled.workspace-mode main,
+body.ih-admin-background-enabled.platform-admin-mode > main {
+  color: #17251f !important;
+}
+body.ih-admin-background-enabled.workspace-mode main :is(h1,h2,h3,h4,p,label,small,span,strong,td,th,summary,li),
+body.ih-admin-background-enabled.platform-admin-mode > main :is(h1,h2,h3,h4,p,label,small,span,strong,td,th,summary,li) {
+  color: #17251f !important;
+}
+body.ih-admin-background-enabled.workspace-mode main .muted,
+body.ih-admin-background-enabled.workspace-mode main :is(.cc-head p,.cc-card span,.cc-card small,.cc-box p,.cc-row,.cc-foot),
+body.ih-admin-background-enabled.platform-admin-mode > main .muted,
+body.ih-admin-background-enabled #app .sa-head > p:first-child,
+body.ih-admin-background-enabled #app .sa-table th,
+body.ih-admin-background-enabled #app .tc-eyebrow,
+body.ih-admin-background-enabled #app .tc-section-label,
+body.ih-admin-background-enabled #app .tc-muted,
+body.ih-admin-background-enabled #app .tc-message-meta time {
+  color: #34463d !important;
+}
+body.ih-admin-background-enabled #app .sa-badge { color: #146b45 !important; }
+body.ih-admin-background-enabled #app .sa-badge-ok,
+body.ih-admin-background-enabled #app .sa-ok { color: #027a48 !important; }
+body.ih-admin-background-enabled #app .sa-badge-off,
+body.ih-admin-background-enabled #app .sa-danger { color: #b42318 !important; }
+body.ih-admin-background-enabled.workspace-mode main .notice { color: #93370d !important; }
+body.ih-admin-background-enabled.workspace-mode main :is(.error,.field-error) { color: #a13731 !important; }
+body.ih-admin-background-enabled.workspace-mode main .is-available { color: #346a3d !important; }
+body.ih-admin-background-enabled.workspace-mode main .is-unavailable { color: #825f2a !important; }
+body.ih-admin-background-enabled.workspace-mode #workspace-drawer { color: #fff !important; }
+body.ih-admin-background-enabled.workspace-mode #workspace-drawer .workspace-drawer-heading { color: #a6b7af !important; }
+body.ih-admin-background-enabled.workspace-mode #workspace-drawer .nav-group { color: #a6b7af !important; }
+body.ih-admin-background-enabled.workspace-mode #workspace-drawer .tabs button { color: #cbd5e1 !important; }
+body.ih-admin-background-enabled.workspace-mode #workspace-drawer .tabs button[aria-current=page] { color: #fff !important; }
+body.ih-admin-background-enabled.workspace-mode header,
+body.ih-admin-background-enabled.workspace-mode header .brand { color: #fff !important; }
+body.ih-admin-background-enabled.platform-admin-mode > header {
+  background: rgba(255,255,255,.62) !important;
+  color: #17251f !important;
+  border-bottom-color: rgba(255,255,255,.7) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+}
+body.ih-admin-background-enabled.platform-admin-mode > header .brand {
+  color: #17251f !important;
+}
+body.ih-admin-background-enabled.workspace-mode header button:not(.primary),
+body.ih-admin-background-enabled.platform-admin-mode > header button:not(.primary) {
+  background: rgba(255,255,255,.22) !important;
+  color: inherit !important;
+  border-color: rgba(255,255,255,.34) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+@media (max-width: 760px) {
+  body.ih-admin-background-enabled.workspace-mode .panel,
+  body.ih-admin-background-enabled.platform-admin-mode .panel,
+  body.ih-admin-background-enabled.workspace-mode #overview-counts .grid > div,
+  body.ih-admin-background-enabled.workspace-mode #overview-counts .cc-card,
+  body.ih-admin-background-enabled.workspace-mode #overview-counts .cc-box,
+  body.ih-admin-background-enabled #app .sa-head,
+  body.ih-admin-background-enabled #app .sa-stats > div,
+  body.ih-admin-background-enabled #app .sa-scroll,
+  body.ih-admin-background-enabled #app .tc-shell,
+  body.ih-admin-background-enabled #app .tc-main,
+  body.ih-admin-background-enabled #app .tc-sidebar,
+  body.ih-admin-background-enabled .notif-drawer {
+    backdrop-filter: blur(10px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+  }
+}
