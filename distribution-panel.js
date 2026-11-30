@@ -125,7 +125,7 @@ function dpStyles() {
      application rather than a dark widget bolted into a cream page:
        page #f5f6ef · card #fff · border #e3e8df · ink #193a34
        muted #72837a · gold #b8862a · good #1f8a58 · bad #a13731 */
-  .dp{--gold:#b8862a;--ink:#193a34;--paper:transparent;--card:#ffffff;
+  .dp{--gold:#b8862a;--ink:#193a34;--paper:rgba(255,255,255,.88);--card:#ffffff;
       --line:#e3e8df;--line-soft:#eef0e6;--dim:#72837a;
       --good:#1f8a58;--bad:#a13731;--wait:#806435;
       background:var(--paper);color:var(--ink);min-height:100%;
