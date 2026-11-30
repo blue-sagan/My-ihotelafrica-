@@ -1,0 +1,56 @@
+/* Rotating hotel photography: subtle enough to keep dashboard content readable. */
+body.ih-admin-background-enabled {
+  background: transparent !important;
+  isolation: isolate;
+}
+body.ih-admin-background-enabled::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(115deg, rgba(246,247,241,.83), rgba(246,247,241,.70)),
+    var(--ih-admin-wallpaper);
+  background-position: center, center;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  transition: background-image .45s ease;
+}
+body.ih-admin-background-enabled.workspace-mode,
+body.ih-admin-background-enabled.platform-admin-mode {
+  background: transparent !important;
+}
+body.ih-admin-background-enabled .workspace-mode main,
+body.ih-admin-background-enabled.workspace-mode main,
+body.ih-admin-background-enabled.platform-admin-mode > main {
+  background: transparent !important;
+}
+body.ih-admin-background-enabled .workspace-mode .panel,
+body.ih-admin-background-enabled.workspace-mode .panel,
+body.ih-admin-background-enabled.platform-admin-mode .panel,
+body.ih-admin-background-enabled #app .sa-head,
+body.ih-admin-background-enabled #app .sa-stats > div,
+body.ih-admin-background-enabled #app .sa-box,
+body.ih-admin-background-enabled #app .sa-scroll {
+  background-color: rgba(255,255,255,.91) !important;
+  backdrop-filter: blur(5px);
+}
+body.ih-admin-background-enabled.workspace-mode header,
+body.ih-admin-background-enabled.platform-admin-mode > header {
+  background: rgba(255,255,255,.94) !important;
+  backdrop-filter: blur(8px);
+}
+@media (max-width: 760px) {
+  body.ih-admin-background-enabled.workspace-mode header {
+    background: #142c25 !important;
+  }
+  body.ih-admin-background-enabled::before {
+    background-image:
+      linear-gradient(rgba(246,247,241,.86), rgba(246,247,241,.78)),
+      var(--ih-admin-wallpaper);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ih-admin-background-enabled::before { transition: none; }
+}
