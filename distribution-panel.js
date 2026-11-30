@@ -132,6 +132,10 @@ function dpStyles() {
       font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
       padding:0 0 40px;-webkit-font-smoothing:antialiased}
   .dp *{box-sizing:border-box}
+  /* Keep every label readable when the panel is narrow or data is unusually long. */
+  .dp :where(h1,h2,h3,p,dt,dd,th,td,label,summary,button,a,span,code){
+      min-width:0;overflow-wrap:anywhere}
+  .dp .row>*{min-width:0;max-width:100%}
   /* app.html styles bare elements globally (header, main, h1, h2, p, a, img...).
      These resets stop the host page's rules leaking into this panel's markup —
      without them the header inherits the dark masthead band. */
@@ -167,14 +171,14 @@ function dpStyles() {
   .dp .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
   .dp .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;
             letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;
-            border:1px solid var(--line);white-space:nowrap}
+            border:1px solid var(--line);white-space:normal;max-width:100%;overflow-wrap:anywhere}
   .dp .pill.good{color:#fff;border-color:var(--good);background:var(--good)}
   .dp .pill.bad{color:#fff;border-color:var(--bad);background:var(--bad)}
   .dp .pill.wait{color:var(--wait);border-color:#e6d3b3;background:#f8f0df}
   .dp .pill.muted{color:var(--dim)}
   .dp .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
-  .dp .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 0}
-  .dp .step{border-top:2px solid var(--line);padding-top:6px;font-size:11px;color:var(--dim);line-height:1.35}
+  .dp .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 0}
+  .dp .step{min-width:0;border-top:2px solid var(--line);padding-top:6px;font-size:11px;color:var(--dim);line-height:1.35}
   .dp .step.done{border-top-color:var(--good);color:var(--ink)}
   .dp .step.now{border-top-color:var(--wait);color:var(--wait)}
   .dp .empty{border:1px dashed #cfd8cd;border-radius:9px;padding:20px;color:var(--dim);background:var(--card)}
@@ -183,12 +187,13 @@ function dpStyles() {
   .dp .conflict.warning{border-left-color:var(--wait)}
   .dp .conflict p{margin:0 0 6px;font-size:13.5px}
   .dp .empty p{margin:0 0 10px}
-  .dp .diff{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px;font-size:12px}
-  .dp .diff div{border:1px solid var(--line);border-radius:6px;padding:8px;background:#fdfcf9}
+  .dp .diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px;font-size:12px}
+  .dp .diff div{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:6px;padding:8px;background:#fdfcf9}
   .dp .diff dt{color:var(--dim);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 4px}
   .dp .diff dd{margin:0 0 3px}
   .dp button{font:inherit;font-size:13px;padding:9px 14px;border-radius:5px;cursor:pointer;
-             background:#fff;color:var(--ink);border:1px solid #d8e1d8}
+             background:#fff;color:var(--ink);border:1px solid #d8e1d8;
+             white-space:normal;max-width:100%;overflow-wrap:anywhere}
   .dp button:hover:not(:disabled){border-color:var(--ink)}
   .dp button:disabled{opacity:.45;cursor:not-allowed}
   .dp button.primary{border-color:#193a34;color:#fff;background:#193a34;font-weight:600}
@@ -201,11 +206,12 @@ function dpStyles() {
   .dp .status.good{color:var(--good)}
   .dp table{width:100%;border-collapse:collapse;font-size:12.5px}
   .dp th{text-align:left;color:var(--dim);font-weight:500;font-size:10.5px;
-         letter-spacing:.1em;text-transform:uppercase;padding:0 8px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
-  .dp td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line-soft);vertical-align:top}
-  .dp .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .dp .tag{font-size:10.5px;color:var(--dim);border:1px solid var(--line);
-           border-radius:4px;padding:1px 5px;white-space:nowrap}
+         letter-spacing:.1em;text-transform:uppercase;padding:0 8px 6px 0;border-bottom:1px solid var(--line);
+         white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
+  .dp td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line-soft);vertical-align:top;overflow-wrap:anywhere}
+  .dp .scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .dp .tag{display:inline-block;max-width:100%;font-size:10.5px;color:var(--dim);border:1px solid var(--line);
+           border-radius:4px;padding:1px 5px;white-space:normal;overflow-wrap:anywhere}
   .dp .tag.gold{color:var(--gold);border-color:#e6d3b3;background:#fdfaf3}
   .dp .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   /* The mapping form. Without these rules the app's global label/input styling
@@ -255,7 +261,7 @@ function dpStyles() {
   /* The badge keeps to the right edge even when it wraps to its own line —
      otherwise a long status ("Failed — will retry (2 attempts left)") lands
      under the title and reads as a second heading. */
-  .dp .job-tone{flex:0 0 auto;margin-left:auto;text-align:right}
+  .dp .job-tone{flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto;text-align:right;white-space:normal;overflow-wrap:anywhere}
   .dp .job-tone.good{color:var(--good);border-color:rgba(31,138,88,.35)}
   .dp .job-tone.bad{color:var(--bad);border-color:rgba(161,55,49,.35)}
   .dp .job-tone.muted{color:var(--dim)}
@@ -267,7 +273,7 @@ function dpStyles() {
     .dp form[data-mapform]{grid-template-columns:1fr}
     .dp form[data-credform]{grid-template-columns:1fr}
   }
-  .dp dl.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin:10px 0 0}
+  .dp dl.kv{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:3px 12px;font-size:12.5px;margin:10px 0 0}
   .dp dl.kv dt{color:var(--dim)}
   .dp dl.kv dd{margin:0}
   @media (max-width:520px){
