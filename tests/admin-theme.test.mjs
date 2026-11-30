@@ -35,3 +35,10 @@ test('the new admin stylesheet is included in the offline asset cache', () => {
   assert.match(sw, /ihotel-static-v8/);
   assert.match(sw, /'\/tailadmin-ihotel\.css'/);
 });
+
+test('platform admin gets its own layout mode and clears it when returning to sign-in', () => {
+  const admin = readFileSync(new URL('../super-admin.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  assert.match(admin, /platform-admin-mode/);
+  assert.match(app, /classList\.remove\('workspace-mode','platform-admin-mode'\)/);
+});

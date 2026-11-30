@@ -85,3 +85,11 @@ body.workspace-mode{background:var(--ih-admin-bg)!important;color:var(--ih-admin
 }
 @media(max-width:380px){.workspace-mode #overview-counts .grid{grid-template-columns:1fr!important}#app .sa-stats{grid-template-columns:1fr!important}}
 @media(prefers-reduced-motion:reduce){.workspace-mode #workspace-drawer[open]{animation:none!important}}
+/* Platform admin has no hotel sidebar: use a clean full-width TailAdmin workspace. */
+body.platform-admin-mode{background:var(--ih-admin-bg)!important;color:var(--ih-admin-ink)!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
+body.platform-admin-mode>header{position:sticky;top:0;z-index:20;min-height:72px!important;padding:12px max(24px,calc((100vw - 1400px)/2))!important;background:#fff!important;color:var(--ih-admin-ink)!important;border-bottom:1px solid var(--ih-admin-line)!important}
+body.platform-admin-mode>header .brand{font:700 22px/1.2 ui-sans-serif,system-ui,sans-serif!important;color:#101828!important}
+body.platform-admin-mode>header .brand img{width:34px!important;height:34px!important}
+body.platform-admin-mode>main{max-width:1440px!important;margin:0 auto!important;padding:32px 28px 64px!important;min-height:calc(100vh - 72px)}
+body.platform-admin-mode>footer{margin:0!important}
+@media(max-width:760px){body.platform-admin-mode>header{padding:10px 14px!important;flex-wrap:wrap!important}body.platform-admin-mode>main{padding:20px 14px 36px!important}}

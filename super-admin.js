@@ -698,6 +698,8 @@
 
   /* ---------------------------------------------------------------- open */
   async function open() {
+    document.body.classList.remove('workspace-mode');
+    document.body.classList.add('platform-admin-mode');
     SA.detail = null; SA.edit = null; SA.confirm = null; SA.access = null; SA.billingForm = null; SA.error = ''; SA.notice = ''; SA.busy = false;
     if (!SA.self) {
       try { await boot(SA.client, SA.session); } catch (e) { /* ignore */ }
@@ -981,15 +983,18 @@
     if (reason) reason.oninput = function () { SA.reason = reason.value.trim(); };
     var back = $('sa-back');
     if (back) back.onclick = function () {
+      document.body.classList.remove('platform-admin-mode');
       if (typeof window.load === 'function') window.load(); else location.reload();
     };
     var createHotel = $('sa-create-hotel');
     if (createHotel) createHotel.onclick = function () {
+      document.body.classList.remove('platform-admin-mode');
       if (typeof window.setup === 'function') window.setup(); else location.reload();
     };
     var signout = $('sa-signout');
     if (signout) signout.onclick = async function () {
       hideButton();
+      document.body.classList.remove('platform-admin-mode');
       await SA.client.auth.signOut();
       location.reload();
     };
