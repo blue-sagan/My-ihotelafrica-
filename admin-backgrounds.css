@@ -281,3 +281,88 @@ body.ih-admin-background-enabled .auth.panel button:not(.primary) {
     -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
   }
 }
+
+/* Readability and collision guards for the staff and platform workspaces. */
+body.workspace-mode #app,
+body.platform-admin-mode #app {
+  color: #24332d !important;
+  min-width: 0;
+}
+body.workspace-mode #app :is(h1,h2,h3,h4):not(.guest-menu *),
+body.platform-admin-mode #app :is(h1,h2,h3,h4):not(.guest-menu *) {
+  color: #17251f !important;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+body.workspace-mode #app :is(p,label,small,span,strong,em,dt,dd,th,td,li,summary,figcaption,a):not(.guest-menu *):not(.floor-stage *):not(button *) ,
+body.platform-admin-mode #app :is(p,label,small,span,strong,em,dt,dd,th,td,li,summary,figcaption,a):not(.guest-menu *):not(.floor-stage *):not(button *) {
+  color: #24332d !important;
+  line-height: 1.45;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: auto;
+}
+body.workspace-mode #app :is(.muted,.form-hint,.floor-footnote,.floor-source,.floor-frame-note,.floor-hour-note,.floor-vision-note,.floor-vision-gate,.floor-due,.cc-head p,.cc-card span,.cc-card small,.cc-box p,.cc-row,.cc-foot,.tc-muted,.tc-eyebrow,.tc-section-label,.tc-chat-head p,.tc-contact small),
+body.platform-admin-mode #app :is(.muted,.form-hint,.tc-muted,.tc-eyebrow,.tc-section-label,.tc-chat-head p,.tc-contact small) {
+  color: #405248 !important;
+}
+body.workspace-mode #app button:not(.primary),
+body.platform-admin-mode #app button:not(.primary) {
+  white-space: normal;
+  line-height: 1.35;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+body.workspace-mode #app :is(.actions,.item,.floor-camera,.floor-bound,.floor-vision,.floor-row,.floor-row-main,.floor-row-actions,.notif-item,.att-person,.menu-heading,.floor-head,.floor-import,.floor-strip,.floor-filter,.floor-frame-actions,.tc-chat-head,.tc-sidebar-head),
+body.platform-admin-mode #app :is(.actions,.item,.notif-item,.att-person,.tc-chat-head,.tc-sidebar-head) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+body.workspace-mode #app .grid > *,
+body.platform-admin-mode #app .grid > *,
+body.workspace-mode #app :is(.panel,.cc-card,.cc-box,.sa-head,.sa-stats > div,.tc-shell,.tc-main,.tc-sidebar,.tc-message-list),
+body.platform-admin-mode #app :is(.panel,.cc-card,.cc-box,.sa-head,.sa-stats > div,.tc-shell,.tc-main,.tc-sidebar,.tc-message-list) {
+  min-width: 0;
+  max-width: 100%;
+}
+body.workspace-mode #app :is(.sa-scroll,.floor-table-wrap,.table-scroll,.table-wrap),
+body.platform-admin-mode #app :is(.sa-scroll,.floor-table-wrap,.table-scroll,.table-wrap) {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+body.workspace-mode #app :is(.cc-card,.cc-box,.floor-metric,.sa-stats > div) :is(span,strong,small),
+body.platform-admin-mode #app :is(.cc-card,.cc-box,.floor-metric,.sa-stats > div) :is(span,strong,small) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+body.workspace-mode #app :is(.sa-badge,.sa-badge-ok,.sa-badge-off,.sa-ok,.sa-danger,.att-badge,.notif-badge,.floor-live,.floor-health,.floor-test-result,.floor-vision,.is-available,.is-unavailable) {
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+body.workspace-mode #app .sa-badge,
+body.workspace-mode #app .sa-badge-ok,
+body.workspace-mode #app .sa-ok,
+body.workspace-mode #app .att-badge[data-tone="ok"],
+body.workspace-mode #app .is-available,
+body.workspace-mode #app .floor-test-result[data-state="ok"],
+body.workspace-mode #app .floor-health[data-state="ok"] { color: #17633a !important; }
+body.workspace-mode #app .sa-badge-off,
+body.workspace-mode #app .sa-danger,
+body.workspace-mode #app .att-badge[data-tone="alert"],
+body.workspace-mode #app .error,
+body.workspace-mode #app .field-error,
+body.workspace-mode #app .floor-test-result[data-state="bad"],
+body.workspace-mode #app .floor-health[data-state="bad"] { color: #a12620 !important; }
+body.workspace-mode #app .att-badge[data-tone="warn"],
+body.workspace-mode #app .floor-test-result[data-state="checking"],
+body.workspace-mode #app .floor-health[data-state="checking"] { color: #76520c !important; }
+body.workspace-mode #app .notice { color: #704d16 !important; }
+body.workspace-mode #app .floor-stage .floor-empty { color: #f2f5f2 !important; }

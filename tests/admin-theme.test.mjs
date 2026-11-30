@@ -53,6 +53,19 @@ test('owner command-centre metrics and chart panels receive the TailAdmin card t
   assert.match(css, /#overview-counts\s+\.cc-bar/);
 });
 
+test('workspace text uses darker accessible contrast and safe line wrapping', () => {
+  assert.match(overrides, /body\.workspace-mode #app,[\s\S]{0,80}body\.platform-admin-mode #app\s*\{[^}]*color:\s*#24332d\s*!important/i);
+  assert.match(overrides, /body\.workspace-mode #app :is\(p,label,small,span,strong,em,dt,dd,th,td,li,summary,figcaption,a\)[^{]*\{[^}]*overflow-wrap:\s*break-word/i);
+  assert.match(overrides, /body\.workspace-mode #app button:not\(\.primary\),[\s\S]{0,100}\{[^}]*white-space:\s*normal/i);
+});
+
+test('workspace cards and flex rows can shrink or wrap instead of forcing text overlap', () => {
+  assert.match(overrides, /body\.workspace-mode #app \.grid > \*,\s*body\.platform-admin-mode #app \.grid > \*/i);
+  assert.match(overrides, /body\.workspace-mode #app :is\(\.panel,\.cc-card,[^)]*\)[^{]*\{[^}]*min-width:\s*0/i);
+  assert.match(overrides, /body\.workspace-mode #app :is\(\.actions,\.item,/i);
+  assert.match(overrides, /flex-wrap:\s*wrap/i);
+});
+
 test('workspace drawer does not animate on open and mobile navigation has comfortable tap targets', () => {
   assert.match(overrides, /#workspace-drawer\[open\][^{]*\{[^}]*animation:\s*none/s);
   assert.match(overrides, /@media\s*\(max-width:\s*760px\)[\s\S]*#workspace-drawer\[open\][^{]*\{[^}]*width:\s*min\(92vw,\s*360px\)/s);
