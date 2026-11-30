@@ -30,6 +30,8 @@ test('mobile workspace menu uses a wide drawer and large readable navigation con
   assert.match(overrides, /body\.workspace-mode #workspace-drawer \.tabs button\s*\{[^}]*font-size:\s*17px/s);
   assert.match(overrides, /body\.workspace-mode #workspace-drawer \.tabs button:before\s*\{[^}]*display:\s*inline-flex/s);
   assert.match(overrides, /body\.workspace-mode header #header-menu\s*\{[^}]*min-height:\s*50px/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer \.workspace-drawer-heading\s*\{[^}]*flex-wrap:\s*nowrap/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer \.workspace-drawer-heading button\s*\{[^}]*margin-left:\s*auto/s);
 });
 
 test('platform console retains audit and multi-factor security affordances', () => {

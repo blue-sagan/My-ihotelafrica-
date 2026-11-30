@@ -467,3 +467,25 @@ body.workspace-mode #app .floor-stage .floor-empty { color: #f2f5f2 !important; 
   body.workspace-mode #workspace-drawer .tabs button[aria-current="page"]:before,
   body.ih-admin-background-enabled.workspace-mode #workspace-drawer .tabs button[aria-current="page"]:before { color: #e5cb8b !important; }
 }
+
+@media (max-width: 760px) {
+  body.workspace-mode #workspace-drawer .workspace-drawer-heading {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  body.workspace-mode #workspace-drawer .workspace-drawer-heading strong {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    text-align: left !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+  body.workspace-mode #workspace-drawer .workspace-drawer-heading button {
+    flex: 0 0 52px !important;
+    margin-left: auto !important;
+    color: #ffffff !important;
+  }
+}
