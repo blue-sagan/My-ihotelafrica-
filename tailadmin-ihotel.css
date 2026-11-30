@@ -85,6 +85,48 @@ body.workspace-mode{background:var(--ih-admin-bg)!important;color:var(--ih-admin
 }
 @media(max-width:380px){.workspace-mode #overview-counts .grid{grid-template-columns:1fr!important}#app .sa-stats{grid-template-columns:1fr!important}}
 @media(prefers-reduced-motion:reduce){.workspace-mode #workspace-drawer[open]{animation:none!important}}
+
+/* Hotel team chat: responsive channel list, direct messages and message composer. */
+.tc-shell{display:grid;grid-template-columns:minmax(230px,285px) minmax(0,1fr);min-height:650px;max-height:calc(100dvh - 210px);overflow:hidden;border:1px solid #eaecf0;border-radius:14px;background:#fff;box-shadow:0 1px 2px #10182808}
+.tc-sidebar{min-width:0;display:flex;flex-direction:column;background:#f9fafb;border-right:1px solid #eaecf0}
+.tc-sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 17px;border-bottom:1px solid #eaecf0}
+.tc-sidebar-head h2{margin:4px 0 0;font-size:19px}
+.tc-eyebrow{font-size:9px;font-weight:800;letter-spacing:.13em;color:#667085}
+.tc-sidebar-head button{width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:9px;background:#1570ef;color:#fff;border-color:#1570ef;font-size:21px}
+.tc-list{overflow:auto;padding:12px}
+.tc-section-label{padding:10px 8px 6px;color:#667085;font-size:10px;font-weight:800;letter-spacing:.1em}
+.tc-direct-heading{margin-top:9px}
+.tc-muted{padding:4px 8px;color:#98a2b3;font-size:12px}
+.tc-conversation{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;margin:2px 0;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#344054;text-align:left;font-size:13px}
+.tc-conversation:hover,.tc-conversation.active{background:#eff8ff;color:#175cd3}
+.tc-kind{width:18px;color:#98a2b3;font-weight:800;font-size:16px;text-align:center}
+.tc-conversation-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-contacts{display:grid;gap:3px}
+.tc-contact{display:flex;align-items:center;gap:9px;width:100%;min-height:45px;padding:6px 8px;border:0;background:transparent;text-align:left}
+.tc-contact:hover{background:#eef2f6}
+.tc-contact>span:last-child{display:grid;gap:1px;font-size:12px}
+.tc-contact small{color:#667085;font-size:10px}
+.tc-avatar{display:grid;place-items:center;width:30px;height:30px;min-width:30px;border-radius:50%;background:#e0ecff;color:#175cd3;font-size:12px;font-weight:800}
+.tc-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.tc-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 22px;border-bottom:1px solid #eaecf0}
+.tc-chat-head h2{margin:0;font-size:18px}
+.tc-chat-head p{margin:3px 0 0;color:#667085;font-size:12px}
+.tc-chat-head button{min-height:36px;padding:6px 10px;font-size:12px}
+.tc-message-list{flex:1;min-height:240px;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+.tc-message{align-self:flex-start;max-width:min(78%,620px);padding:10px 13px;border:1px solid #eaecf0;border-radius:4px 13px 13px 13px;background:#f9fafb}
+.tc-message.mine{align-self:flex-end;border-color:#d1e9ff;background:#eff8ff;border-radius:13px 4px 13px 13px}
+.tc-message-meta{display:flex;align-items:center;gap:12px;color:#344054;font-size:11px}
+.tc-message-meta time{color:#98a2b3;font-size:10px}
+.tc-message p{margin:6px 0 0;color:#1d2939;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tc-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px 18px;border-top:1px solid #eaecf0;background:#fff}
+.tc-composer textarea{resize:vertical;min-height:52px;max-height:150px;padding:12px;border:1px solid #d0d5dd;border-radius:9px;font:14px/1.4 inherit}
+.tc-composer button{align-self:end;min-width:76px}
+.tc-send-error{grid-column:1/-1;margin:0;color:#b42318;font-size:12px}
+.tc-empty{margin:auto;padding:32px;text-align:center;color:#667085}
+.tc-empty strong{display:block;color:#344054;font-size:16px}
+.tc-empty p{font-size:13px}
+@media(max-width:760px){.tc-shell{grid-template-columns:1fr;max-height:none;min-height:calc(100dvh - 220px)}.tc-sidebar{max-height:260px;border-right:0;border-bottom:1px solid #eaecf0}.tc-list{max-height:185px}.tc-main{min-height:430px}.tc-message-list{padding:14px}.tc-message{max-width:90%}.tc-chat-head{padding:14px}.tc-composer{padding:10px;grid-template-columns:minmax(0,1fr) auto}.tc-sidebar-head{padding:12px 15px}}
+
 /* Platform admin has no hotel sidebar: use a clean full-width TailAdmin workspace. */
 body.platform-admin-mode{background:var(--ih-admin-bg)!important;color:var(--ih-admin-ink)!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
 body.platform-admin-mode>header{position:sticky;top:0;z-index:20;min-height:72px!important;padding:12px max(24px,calc((100vw - 1400px)/2))!important;background:#fff!important;color:var(--ih-admin-ink)!important;border-bottom:1px solid var(--ih-admin-line)!important}

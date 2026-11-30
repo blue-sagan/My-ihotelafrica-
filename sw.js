@@ -1,6 +1,6 @@
 /* Cache only public app assets. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v8';
-const STATIC = ['/tailadmin-ihotel.css', '/offline.html', '/qrcode.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png'];
+const CACHE = 'ihotel-static-v9';
+const STATIC = ['/team-chat.js', '/tailadmin-ihotel.css', '/offline.html', '/qrcode.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png'];
 self.addEventListener('install', event => {
   // Cloudflare serves this site with ".html" dropped from URLs, so a request for
   // /offline.html comes back as a 307 to /offline. cache.addAll() fails the whole
