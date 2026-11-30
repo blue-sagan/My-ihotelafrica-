@@ -44,6 +44,13 @@ test('phone workspace navigation keeps every label in a wrapping text element', 
   assert.match(overrides, /body\.workspace-mode #workspace-drawer \.workspace-drawer-heading button\s*\{[^}]*background:\s*#294c40/s);
 });
 
+test('mobile workspace drawer uses a light surface with dark readable menu labels', () => {
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer\[open\][^{]*\{[^}]*background:\s*#f4f7f3\s*!important/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-nav \.workspace-nav-label[\s\S]*?color:\s*#24332d\s*!important/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer #workspace-nav button\[aria-current="page"\][^{]*\{[^}]*background:\s*#e3eee5\s*!important/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer \.workspace-drawer-heading strong,[\s\S]*?\{[^}]*color:\s*#1c3328\s*!important/s);
+});
+
 test('platform console retains audit and multi-factor security affordances', () => {
   const admin = readFileSync(new URL('../super-admin.js', import.meta.url), 'utf8');
   assert.match(admin, /TWO-STEP VERIFIED/);
@@ -53,7 +60,7 @@ test('platform console retains audit and multi-factor security affordances', () 
 
 test('the new admin stylesheet is included in the offline asset cache', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ihotel-static-v20/);
+  assert.match(sw, /ihotel-static-v21/);
   assert.match(sw, /['\"]\/admin-backgrounds\.css['\"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
