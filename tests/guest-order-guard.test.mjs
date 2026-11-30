@@ -10,5 +10,5 @@ test('public QR order RPC blocks inactive hotels and hotel-only mode', () => {
   assert.match(migration, /h\.suspended_at\s+is\s+null/);
   assert.match(migration, /h\.billing_blocked_at\s+is\s+null/);
   assert.match(migration, /h\.mode\s+in\s*\('hotel_and_tables',\s*'fast_food_only'\)/);
-  assert.match(migration, /if not found then\s+raise exception 'table unavailable'/);
+  assert.match(migration, /if v_hotel is null then\s+raise exception 'table unavailable'/);
 });
