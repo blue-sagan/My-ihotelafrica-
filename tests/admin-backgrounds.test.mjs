@@ -26,6 +26,15 @@ test('hotel photography is shown without a white wash layer', () => {
   assert.doesNotMatch(css, /linear-gradient\(/);
 });
 
+test('admin background panels do not blur the hotel photographs', () => {
+  assert.doesNotMatch(css, /backdrop-filter:\s*blur\(/);
+});
+
+test('hotel background sprite is delivered with high-quality image data', () => {
+  const sprite = readFileSync(new URL('../assets/backgrounds/hotel-rotation.webp', import.meta.url));
+  assert.ok(sprite.length > 200_000, `Expected optimized full-resolution sprite, got ${sprite.length} bytes`);
+});
+
 test('workspace drawer has no legacy slide-in animation in the page shell', () => {
   assert.doesNotMatch(html, /@keyframes\s+workspace-slide-in/);
   assert.doesNotMatch(html, /animation:\s*workspace-slide-in/);

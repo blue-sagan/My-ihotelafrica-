@@ -33,7 +33,7 @@ test('platform console retains audit and multi-factor security affordances', () 
 
 test('the new admin stylesheet is included in the offline asset cache', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ihotel-static-v11/);
+  assert.match(sw, /ihotel-static-v12/);
   assert.match(sw, /team-chat\.js/);
   assert.match(sw, /'\/tailadmin-ihotel\.css'/);
 });

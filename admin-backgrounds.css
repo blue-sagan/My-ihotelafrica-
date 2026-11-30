@@ -28,13 +28,13 @@ body.ih-admin-background-enabled.platform-admin-mode .panel,
 body.ih-admin-background-enabled #app .sa-head,
 body.ih-admin-background-enabled #app .sa-stats > div,
 body.ih-admin-background-enabled #app .sa-scroll {
-  background-color: rgba(255,255,255,.84) !important;
-  backdrop-filter: blur(3px);
+  background-color: rgba(255,255,255,.76) !important;
+  backdrop-filter: none !important;
 }
 body.ih-admin-background-enabled.workspace-mode header,
 body.ih-admin-background-enabled.platform-admin-mode > header {
-  background: rgba(255,255,255,.94) !important;
-  backdrop-filter: blur(8px);
+  background: rgba(20,44,37,.90) !important;
+  backdrop-filter: none !important;
 }
 @media (max-width: 760px) {
   body.ih-admin-background-enabled.workspace-mode header {
