@@ -10,7 +10,7 @@ const workflow = readFileSync(new URL('../.github/workflows/deploy-cloudflare.ym
 test('Cloudflare deploy targets the existing iHotel Worker and hostname', () => {
   assert.equal(config.name, 'ihotelafrica');
   assert.equal(config.main, './seo-worker.js');
-  assert.deepEqual(config.routes, [{ pattern: 'ihotel.melyqratech.site', custom_domain: true }]);
+  assert.equal('routes' in config, false, 'leave the existing custom-domain attachment untouched');
 });
 
 test('Cloudflare static assets preserve the production routing contract', () => {
