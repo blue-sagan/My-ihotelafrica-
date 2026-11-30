@@ -24,6 +24,14 @@ test('mobile workspace navigation remains modal and accessible', () => {
   assert.match(css, /#workspace-drawer::backdrop/);
 });
 
+test('mobile workspace menu uses a wide drawer and large readable navigation controls', () => {
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer\[open\]\s*\{[^}]*width:\s*min\(96vw,\s*420px\)/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer \.tabs button\s*\{[^}]*min-height:\s*60px/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer \.tabs button\s*\{[^}]*font-size:\s*17px/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer \.tabs button:before\s*\{[^}]*display:\s*inline-flex/s);
+  assert.match(overrides, /body\.workspace-mode header #header-menu\s*\{[^}]*min-height:\s*50px/s);
+});
+
 test('platform console retains audit and multi-factor security affordances', () => {
   const admin = readFileSync(new URL('../super-admin.js', import.meta.url), 'utf8');
   assert.match(admin, /TWO-STEP VERIFIED/);
@@ -33,7 +41,7 @@ test('platform console retains audit and multi-factor security affordances', () 
 
 test('the new admin stylesheet is included in the offline asset cache', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ihotel-static-v18/);
+  assert.match(sw, /ihotel-static-v19/);
   assert.match(sw, /['\"]\/admin-backgrounds\.css['\"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
@@ -69,7 +77,7 @@ test('workspace cards and flex rows can shrink or wrap instead of forcing text o
 
 test('workspace drawer does not animate on open and mobile navigation has comfortable tap targets', () => {
   assert.match(overrides, /#workspace-drawer\[open\][^{]*\{[^}]*animation:\s*none/s);
-  assert.match(overrides, /@media\s*\(max-width:\s*760px\)[\s\S]*#workspace-drawer\[open\][^{]*\{[^}]*width:\s*min\(92vw,\s*360px\)/s);
+  assert.match(overrides, /@media\s*\(max-width:\s*760px\)[\s\S]*#workspace-drawer\[open\][^{]*\{[^}]*width:\s*min\(96vw,\s*420px\)/s);
   assert.match(overrides, /#workspace-drawer \.tabs button\s*\{[^}]*min-height:\s*54px/s);
   assert.match(overrides, /#workspace-drawer \.tabs button\s*\{[^}]*font-size:\s*15px/s);
 });
