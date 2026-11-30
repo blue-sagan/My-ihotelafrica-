@@ -21,7 +21,12 @@ test('hotel background layer stays behind content and preserves green navigation
   assert.ok(css.includes('background: #142c25'));
 });
 
-test('hotel photography remains clearly visible behind admin content', () => {
-  assert.match(css, /linear-gradient\(115deg,\s*rgba\(246,247,241,\.4[0-9]\)/);
-  assert.match(css, /linear-gradient\(rgba\(246,247,241,\.5[0-9]\)/);
+test('hotel photography is shown without a white wash layer', () => {
+  assert.match(css, /background-image:\s*var\(--ih-admin-wallpaper\);/);
+  assert.doesNotMatch(css, /linear-gradient\(/);
+});
+
+test('workspace drawer has no legacy slide-in animation in the page shell', () => {
+  assert.doesNotMatch(html, /@keyframes\s+workspace-slide-in/);
+  assert.doesNotMatch(html, /animation:\s*workspace-slide-in/);
 });
