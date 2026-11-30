@@ -880,3 +880,103 @@ body.workspace-mode #workspace-drawer .workspace-drawer-heading button {
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
 }
+
+
+/* Final workspace glass palette — consistent on desktop, tablet, and mobile. */
+:root {
+  --ih-workspace-glass: rgba(242, 250, 239, .88);
+  --ih-workspace-glass-selected: rgba(211, 233, 205, .94);
+  --ih-workspace-ink: #111111;
+}
+body.workspace-mode {
+  --ih-admin-sidebar: var(--ih-workspace-glass);
+  --ih-admin-sidebar-muted: var(--ih-workspace-ink);
+}
+body.workspace-mode header .brand,
+body.workspace-mode header .brand:after {
+  color: var(--ih-workspace-ink) !important;
+  -webkit-text-fill-color: var(--ih-workspace-ink) !important;
+}
+body.workspace-mode header .brand {
+  background: var(--ih-workspace-glass) !important;
+  border: 1px solid rgba(255, 255, 255, .76) !important;
+  backdrop-filter: blur(14px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(120%) !important;
+  box-shadow: 0 6px 20px rgba(24, 54, 31, .08), inset 0 1px rgba(255, 255, 255, .72) !important;
+}
+body.workspace-mode #workspace-drawer,
+body.workspace-mode #workspace-drawer[open] {
+  background: var(--ih-workspace-glass) !important;
+  color: var(--ih-workspace-ink) !important;
+  border: 1px solid rgba(255, 255, 255, .78) !important;
+  border-right-color: rgba(126, 164, 118, .28) !important;
+  backdrop-filter: blur(14px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(120%) !important;
+  box-shadow: 10px 0 28px rgba(22, 42, 31, .09), inset 0 1px rgba(255, 255, 255, .72) !important;
+  animation: none !important;
+  transition: none !important;
+}
+body.workspace-mode #workspace-drawer::backdrop {
+  background: rgba(18, 29, 20, .14) !important;
+  animation: none !important;
+  transition: none !important;
+}
+body.workspace-mode #workspace-drawer .tabs,
+body.workspace-mode #workspace-drawer #workspace-nav {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.workspace-mode #workspace-drawer .workspace-drawer-heading,
+body.workspace-mode #workspace-drawer .workspace-drawer-heading strong,
+body.workspace-mode #workspace-drawer #workspace-nav .nav-group {
+  color: var(--ih-workspace-ink) !important;
+  -webkit-text-fill-color: var(--ih-workspace-ink) !important;
+  opacity: 1 !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button,
+body.workspace-mode #workspace-drawer #workspace-nav button .workspace-nav-label {
+  color: var(--ih-workspace-ink) !important;
+  -webkit-text-fill-color: var(--ih-workspace-ink) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button:before {
+  color: var(--ih-workspace-ink) !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button:hover {
+  color: var(--ih-workspace-ink) !important;
+  -webkit-text-fill-color: var(--ih-workspace-ink) !important;
+  background: rgba(228, 241, 223, .82) !important;
+  border-color: rgba(255, 255, 255, .7) !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"] {
+  color: var(--ih-workspace-ink) !important;
+  -webkit-text-fill-color: var(--ih-workspace-ink) !important;
+  background: var(--ih-workspace-glass-selected) !important;
+  border-color: rgba(126, 164, 118, .34) !important;
+  box-shadow: inset 3px 0 #8caf7c, 0 2px 8px rgba(38, 76, 43, .06) !important;
+  font-weight: 750 !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"] .workspace-nav-label,
+body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"]:before {
+  color: var(--ih-workspace-ink) !important;
+  -webkit-text-fill-color: var(--ih-workspace-ink) !important;
+}
+body.workspace-mode #workspace-drawer .workspace-drawer-heading button {
+  background: rgba(249, 255, 247, .76) !important;
+  border: 1px solid rgba(255, 255, 255, .84) !important;
+  color: var(--ih-workspace-ink) !important;
+  -webkit-text-fill-color: var(--ih-workspace-ink) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  animation: none !important;
+  transition: none !important;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body.workspace-mode #workspace-drawer,
+  body.workspace-mode #workspace-drawer[open],
+  body.workspace-mode header .brand {
+    background: #edf6e9 !important;
+  }
+}
+
