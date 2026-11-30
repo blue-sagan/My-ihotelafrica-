@@ -134,8 +134,10 @@ function dpStyles() {
   .dp *{box-sizing:border-box}
   /* Keep every label readable when the panel is narrow or data is unusually long. */
   .dp :where(h1,h2,h3,p,dt,dd,th,td,label,summary,button,a,span,code){
-      min-width:0;overflow-wrap:anywhere}
+      min-width:0;overflow-wrap:break-word;word-break:normal;hyphens:auto}
   .dp .row>*{min-width:0;max-width:100%}
+  .dp .row>div{flex:1 1 18rem}
+  .dp .pill-group{display:flex;flex:0 1 auto;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;min-width:0;max-width:100%}
   /* app.html styles bare elements globally (header, main, h1, h2, p, a, img...).
      These resets stop the host page's rules leaking into this panel's markup —
      without them the header inherits the dark masthead band. */
@@ -171,7 +173,7 @@ function dpStyles() {
   .dp .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
   .dp .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;
             letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;
-            border:1px solid var(--line);white-space:normal;max-width:100%;overflow-wrap:anywhere}
+            border:1px solid var(--line);white-space:normal;max-width:100%;overflow-wrap:break-word}
   .dp .pill.good{color:#fff;border-color:var(--good);background:var(--good)}
   .dp .pill.bad{color:#fff;border-color:var(--bad);background:var(--bad)}
   .dp .pill.wait{color:var(--wait);border-color:#e6d3b3;background:#f8f0df}
@@ -188,12 +190,12 @@ function dpStyles() {
   .dp .conflict p{margin:0 0 6px;font-size:13.5px}
   .dp .empty p{margin:0 0 10px}
   .dp .diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px;font-size:12px}
-  .dp .diff div{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:6px;padding:8px;background:#fdfcf9}
+  .dp .diff div{min-width:0;overflow-wrap:break-word;border:1px solid var(--line);border-radius:6px;padding:8px;background:#fdfcf9}
   .dp .diff dt{color:var(--dim);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 4px}
   .dp .diff dd{margin:0 0 3px}
   .dp button{font:inherit;font-size:13px;padding:9px 14px;border-radius:5px;cursor:pointer;
              background:#fff;color:var(--ink);border:1px solid #d8e1d8;
-             white-space:normal;max-width:100%;overflow-wrap:anywhere}
+             white-space:normal;max-width:100%;overflow-wrap:break-word}
   .dp button:hover:not(:disabled){border-color:var(--ink)}
   .dp button:disabled{opacity:.45;cursor:not-allowed}
   .dp button.primary{border-color:#193a34;color:#fff;background:#193a34;font-weight:600}
@@ -207,13 +209,13 @@ function dpStyles() {
   .dp table{width:100%;border-collapse:collapse;font-size:12.5px}
   .dp th{text-align:left;color:var(--dim);font-weight:500;font-size:10.5px;
          letter-spacing:.1em;text-transform:uppercase;padding:0 8px 6px 0;border-bottom:1px solid var(--line);
-         white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
-  .dp td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line-soft);vertical-align:top;overflow-wrap:anywhere}
+         white-space:normal;overflow-wrap:break-word;vertical-align:bottom}
+  .dp td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line-soft);vertical-align:top;overflow-wrap:break-word}
   .dp .scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   .dp .tag{display:inline-block;max-width:100%;font-size:10.5px;color:var(--dim);border:1px solid var(--line);
-           border-radius:4px;padding:1px 5px;white-space:normal;overflow-wrap:anywhere}
+           border-radius:4px;padding:1px 5px;white-space:normal;overflow-wrap:break-word}
   .dp .tag.gold{color:var(--gold);border-color:#e6d3b3;background:#fdfaf3}
-  .dp .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .dp .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   /* The mapping form. Without these rules the app's global label/input styling
      left the caption sitting beside the field instead of above it, and the two
      ran together on a phone. */
@@ -261,20 +263,21 @@ function dpStyles() {
   /* The badge keeps to the right edge even when it wraps to its own line —
      otherwise a long status ("Failed — will retry (2 attempts left)") lands
      under the title and reads as a second heading. */
-  .dp .job-tone{flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto;text-align:right;white-space:normal;overflow-wrap:anywhere}
+  .dp .job-tone{flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto;text-align:right;white-space:normal;overflow-wrap:break-word}
   .dp .job-tone.good{color:var(--good);border-color:rgba(31,138,88,.35)}
   .dp .job-tone.bad{color:var(--bad);border-color:rgba(161,55,49,.35)}
   .dp .job-tone.muted{color:var(--dim)}
   .dp .job-err{margin:6px 0 0;font-size:12.5px;color:var(--bad);
                background:rgba(161,55,49,.06);border-left:2px solid rgba(161,55,49,.4);
-               padding:6px 9px;border-radius:0 4px 4px 0;overflow-wrap:anywhere}
+               padding:6px 9px;border-radius:0 4px 4px 0;overflow-wrap:break-word}
   .dp .jobs .meta{margin:2px 0 0}
   @media (max-width:520px){
     .dp form[data-mapform]{grid-template-columns:1fr}
     .dp form[data-credform]{grid-template-columns:1fr}
   }
-  .dp dl.kv{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:3px 12px;font-size:12.5px;margin:10px 0 0}
-  .dp dl.kv dt{color:var(--dim)}
+  .dp dl.kv{display:grid;grid-template-columns:minmax(0,0.8fr) minmax(0,1.2fr);gap:3px 12px;font-size:12.5px;margin:10px 0 0}
+  .dp dl.kv dt{color:var(--dim);overflow-wrap:break-word}
+  .dp dl.kv dd{min-width:0;overflow-wrap:break-word}
   .dp dl.kv dd{margin:0}
   @media (max-width:520px){
     .dp h1{font-size:21px}
@@ -561,7 +564,7 @@ function dpConnectionCard(row, providers, state) {
         <h3>${dpEsc(dpProviderLabel(row.provider_key, providers))}</h3>
         <p class="meta">${dpEsc(DP_ROUTE_LABEL[row.connection_route] ?? row.connection_route)} · property ${dpEsc(row.external_property_id || 'not set')}</p>
       </div>
-      ${offers}
+      <div class="pill-group">${offers}</div>
     </div>
     <div class="steps">${dpRequirementList(missing, row.connection_route)}</div>
     <p class="notice">${dpEsc(rung.why)}</p>
