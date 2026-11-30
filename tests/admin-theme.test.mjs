@@ -102,3 +102,11 @@ test('workspace drawer does not animate on open and mobile navigation has comfor
   assert.match(overrides, /#workspace-drawer \.tabs button\s*\{[^}]*min-height:\s*54px/s);
   assert.match(overrides, /#workspace-drawer \.tabs button\s*\{[^}]*font-size:\s*15px/s);
 });
+
+
+test('workspace navigation palette is light jungle green with black text on every screen size', () => {
+  assert.match(overrides, /\/\* Workspace navigation palette — apply on desktop, tablet, and phone\. \*\/\s*body\.workspace-mode\s*\{[^}]*--ih-admin-sidebar:\s*#a8d5a2/s);
+  assert.match(overrides, /\/\* Workspace navigation palette — apply on desktop, tablet, and phone\. \*\/[\s\S]*?body\.workspace-mode #workspace-drawer,\s*body\.workspace-mode #workspace-drawer\[open\]\s*\{[^}]*background:\s*#a8d5a2/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer #workspace-nav button,\s*body\.workspace-mode #workspace-drawer #workspace-nav button \.workspace-nav-label\s*\{[^}]*color:\s*#000000\s*!important/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer #workspace-nav \.nav-group\s*\{[^}]*color:\s*#000000\s*!important/s);
+});
