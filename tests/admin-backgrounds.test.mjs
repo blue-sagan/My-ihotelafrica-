@@ -10,7 +10,8 @@ test('admin pages load the five-minute hotel background rotator', () => {
   const rotator = readFileSync(new URL('../admin-backgrounds.js', import.meta.url), 'utf8');
   assert.ok(rotator.includes('300000'));
   assert.ok(rotator.includes('--ih-admin-wallpaper'));
-  assert.ok(rotator.includes('assets/backgrounds/background-'));
+  assert.ok(rotator.includes('hotel-rotation.webp'));
+  assert.ok(rotator.includes('columns = 4'));
 });
 
 test('hotel background layer stays behind content and preserves green navigation', () => {

@@ -1,6 +1,6 @@
 /* Cache only public app assets. Never cache authenticated or Supabase responses. */
 const CACHE = 'ihotel-static-v10';
-const STATIC = ['/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js', '/assets/backgrounds/background-01.webp', '/assets/backgrounds/background-02.webp', '/assets/backgrounds/background-03.webp', '/assets/backgrounds/background-04.webp', '/assets/backgrounds/background-05.webp', '/assets/backgrounds/background-06.webp', '/assets/backgrounds/background-07.webp', '/assets/backgrounds/background-08.webp', '/assets/backgrounds/background-09.webp', '/assets/backgrounds/background-10.webp', '/assets/backgrounds/background-11.webp', '/assets/backgrounds/background-12.webp', '/offline.html', '/qrcode.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png'];
+const STATIC = ['/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js', '/assets/backgrounds/hotel-rotation.webp', '/offline.html', '/qrcode.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png'];
 self.addEventListener('install', event => {
   // Cloudflare serves this site with ".html" dropped from URLs, so a request for
   // /offline.html comes back as a 307 to /offline. cache.addAll() fails the whole
