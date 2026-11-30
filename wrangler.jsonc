@@ -5,12 +5,6 @@
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
   "preview_urls": true,
-  "routes": [
-    {
-      "pattern": "ihotel.melyqratech.site",
-      "custom_domain": true
-    }
-  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
