@@ -664,3 +664,68 @@ body.workspace-mode #app .floor-stage .floor-empty { color: #f2f5f2 !important; 
     -webkit-text-fill-color: #24332d !important;
   }
 }
+
+/* Mobile workspace menu: light jungle green with true black typography. */
+@media (max-width: 760px) {
+  body.workspace-mode #workspace-drawer[open] {
+    background: #a8d5a2 !important;
+    color: #000000 !important;
+    border-right: 1px solid #82b77b !important;
+    box-shadow: 12px 0 34px rgba(22, 42, 31, .16) !important;
+  }
+  body.workspace-mode #workspace-drawer .workspace-drawer-heading,
+  body.workspace-mode #workspace-drawer .workspace-drawer-heading strong,
+  body.ih-admin-background-enabled.workspace-mode #workspace-drawer .workspace-drawer-heading strong {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+  body.workspace-mode #workspace-nav,
+  body.workspace-mode #workspace-drawer .tabs {
+    background: transparent !important;
+  }
+  body.workspace-mode #workspace-drawer #workspace-nav .nav-group,
+  body.ih-admin-background-enabled.workspace-mode #workspace-drawer #workspace-nav .nav-group {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    opacity: 1 !important;
+  }
+  body.workspace-mode #workspace-drawer #workspace-nav button,
+  body.ih-admin-background-enabled.workspace-mode #workspace-drawer #workspace-nav button {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  body.workspace-mode #workspace-drawer #workspace-nav button:hover,
+  body.ih-admin-background-enabled.workspace-mode #workspace-drawer #workspace-nav button:hover {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    background: #b9e0ae !important;
+  }
+  body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"],
+  body.ih-admin-background-enabled.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"] {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    background: #c5e7bb !important;
+    border-color: #8fbd85 !important;
+    box-shadow: inset 3px 0 #527c45 !important;
+    font-weight: 750 !important;
+  }
+  body.workspace-mode #workspace-drawer #workspace-nav button:before,
+  body.ih-admin-background-enabled.workspace-mode #workspace-drawer #workspace-nav button:before,
+  body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"]:before,
+  body.ih-admin-background-enabled.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"]:before {
+    color: #000000 !important;
+  }
+  body.workspace-mode #workspace-drawer #workspace-nav .workspace-nav-label,
+  body.ih-admin-background-enabled.workspace-mode main #workspace-drawer #workspace-nav .workspace-nav-label {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+  body.workspace-mode #workspace-drawer .workspace-drawer-heading button {
+    background: #c5e7bb !important;
+    border: 1px solid #82b77b !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+}
