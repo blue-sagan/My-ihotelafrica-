@@ -62,7 +62,7 @@ test('platform console retains audit and multi-factor security affordances', () 
 
 test('the new admin stylesheet is included in the offline asset cache', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ihotel-static-v23/);
+  assert.match(sw, /ihotel-static-v24/);
   assert.match(sw, /['\"]\/admin-backgrounds\.css['\"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
@@ -104,9 +104,11 @@ test('workspace drawer does not animate on open and mobile navigation has comfor
 });
 
 
-test('workspace navigation palette is light jungle green with black text on every screen size', () => {
-  assert.match(overrides, /\/\* Workspace navigation palette — apply on desktop, tablet, and phone\. \*\/\s*body\.workspace-mode\s*\{[^}]*--ih-admin-sidebar:\s*#a8d5a2/s);
-  assert.match(overrides, /\/\* Workspace navigation palette — apply on desktop, tablet, and phone\. \*\/[\s\S]*?body\.workspace-mode #workspace-drawer,\s*body\.workspace-mode #workspace-drawer\[open\]\s*\{[^}]*background:\s*#a8d5a2/s);
+test('workspace navigation uses light translucent jungle-green glass with black text on every screen size', () => {
+  assert.match(overrides, /Workspace navigation palette — apply on desktop, tablet, and phone/);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer,\s*body\.workspace-mode #workspace-drawer\[open\][\s\S]*?background:\s*rgba\(225,\s*244,\s*220,\s*\.72\)\s*!important/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer[\s\S]*?backdrop-filter:\s*blur\(18px\)\s*saturate\(135%\)\s*!important/s);
   assert.match(overrides, /body\.workspace-mode #workspace-drawer #workspace-nav button,\s*body\.workspace-mode #workspace-drawer #workspace-nav button \.workspace-nav-label\s*\{[^}]*color:\s*#000000\s*!important/s);
   assert.match(overrides, /body\.workspace-mode #workspace-drawer #workspace-nav \.nav-group\s*\{[^}]*color:\s*#000000\s*!important/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer #workspace-nav button\[aria-current="page"\][^{]*\{[^}]*background:\s*rgba\(245,\s*255,\s*242,\s*\.82\)\s*!important/s);
 });
