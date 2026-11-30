@@ -34,6 +34,16 @@ test('mobile workspace menu uses a wide drawer and large readable navigation con
   assert.match(overrides, /body\.workspace-mode #workspace-drawer \.workspace-drawer-heading button\s*\{[^}]*margin-left:\s*auto/s);
 });
 
+test('phone workspace navigation keeps every label in a wrapping text element', () => {
+  assert.match(html, /class="workspace-nav-label"/);
+  assert.match(overrides, /\.workspace-nav-label\s*\{[^}]*min-width:\s*0/s);
+  assert.match(overrides, /\.workspace-nav-label\s*\{[^}]*white-space:\s*normal/s);
+  assert.match(overrides, /\.workspace-nav-label\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+  assert.match(overrides, /#workspace-nav\s*\{[^}]*overflow:\s*visible/s);
+  assert.match(overrides, /body\.ih-admin-background-enabled\.workspace-mode main #workspace-drawer \.workspace-nav-label,[\s\S]{0,120}\{[^}]*color:\s*#e2ece6/s);
+  assert.match(overrides, /body\.workspace-mode #workspace-drawer \.workspace-drawer-heading button\s*\{[^}]*background:\s*#294c40/s);
+});
+
 test('platform console retains audit and multi-factor security affordances', () => {
   const admin = readFileSync(new URL('../super-admin.js', import.meta.url), 'utf8');
   assert.match(admin, /TWO-STEP VERIFIED/);
@@ -43,7 +53,7 @@ test('platform console retains audit and multi-factor security affordances', () 
 
 test('the new admin stylesheet is included in the offline asset cache', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ihotel-static-v19/);
+  assert.match(sw, /ihotel-static-v20/);
   assert.match(sw, /['\"]\/admin-backgrounds\.css['\"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);

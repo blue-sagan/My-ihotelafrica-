@@ -397,7 +397,7 @@ function enhanceForms(){
 function tabNav(tabs){
   tabs=tabs.map(([key,label])=>[key,key==='menu'?'Food menu':label]);
   const grouped=TAB_GROUPS.flatMap(g=>g[1]);
-  const button=([v,t])=>`<button type="button" data-tab="${v}" ${v===tab?'aria-current="page"':''}>${t}</button>`;
+  const button=([v,t])=>`<button type="button" data-tab="${v}" ${v===tab?'aria-current="page"':''}><span class="workspace-nav-label">${t}</span></button>`;
   let html='',placed=new Set();
   for(const [label,ids] of TAB_GROUPS){
     const inside=tabs.filter(t=>ids.includes(t[0]));
