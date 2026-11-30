@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../tailadmin-ihotel.css', import.meta.url), 'utf8');
+
+test('iHotel loads the TailAdmin-inspired admin theme without replacing its app shell', () => {
+  assert.match(html, /tailadmin-ihotel\.css/);
+  assert.match(html, /id="app"/);
+  assert.match(html, /super-admin\.js/);
+});
+
+test('desktop workspace navigation is a persistent non-modal sidebar', () => {
+  assert.match(html, /matchMedia\(['"]\(min-width: 761px\)['"]\)[\s\S]{0,240}drawer\.show\(\)/);
+  assert.match(css, /\.workspace-mode\s+#workspace-drawer\[open\]/);
+  assert.match(css, /\.workspace-mode\s+main\s*\{[^}]*margin:\s*0 0 0 260px/s);
+});
+
+test('mobile workspace navigation remains modal and accessible', () => {
+  assert.match(html, /drawer\.showModal\(\)/);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)/);
+  assert.match(css, /#workspace-drawer::backdrop/);
+});
+
+test('platform console retains audit and multi-factor security affordances', () => {
+  const admin = readFileSync(new URL('../super-admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /TWO-STEP VERIFIED/);
+  assert.match(admin, /append-only audit trail/);
+  assert.match(admin, /super_admin_self/);
+});
+
+test('the new admin stylesheet is included in the offline asset cache', () => {
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /ihotel-static-v8/);
+  assert.match(sw, /'\/tailadmin-ihotel\.css'/);
+});
