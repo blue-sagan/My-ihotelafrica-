@@ -802,3 +802,81 @@ body.workspace-mode #workspace-drawer .workspace-drawer-heading button {
   color: #000000 !important;
   -webkit-text-fill-color: #000000 !important;
 }
+
+
+/* Translucent light jungle-glass workspace navigation, desktop through mobile. */
+body.workspace-mode {
+  --ih-admin-sidebar: rgba(225, 244, 220, .72);
+  --ih-admin-sidebar-muted: #000000;
+}
+body.workspace-mode header .brand {
+  background: rgba(225, 244, 220, .72) !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  border: 1px solid rgba(255, 255, 255, .72) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  box-shadow: 0 8px 24px rgba(24, 54, 31, .10), inset 0 1px rgba(255, 255, 255, .66) !important;
+}
+body.workspace-mode header .brand:after {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+body.workspace-mode #workspace-drawer,
+body.workspace-mode #workspace-drawer[open] {
+  background: rgba(225, 244, 220, .72) !important;
+  color: #000000 !important;
+  border: 1px solid rgba(255, 255, 255, .72) !important;
+  border-right-color: rgba(119, 166, 111, .35) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  box-shadow: 12px 0 34px rgba(22, 42, 31, .13), inset 0 1px rgba(255, 255, 255, .65) !important;
+}
+body.workspace-mode #workspace-drawer .tabs,
+body.workspace-mode #workspace-drawer #workspace-nav {
+  background: transparent !important;
+}
+body.workspace-mode #workspace-drawer .workspace-drawer-heading,
+body.workspace-mode #workspace-drawer .workspace-drawer-heading strong,
+body.workspace-mode #workspace-drawer #workspace-nav .nav-group {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button,
+body.workspace-mode #workspace-drawer #workspace-nav button .workspace-nav-label {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button:before {
+  color: #000000 !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button:hover {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  background: rgba(245, 255, 242, .48) !important;
+  border-color: rgba(255, 255, 255, .58) !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"] {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  background: rgba(245, 255, 242, .82) !important;
+  border-color: rgba(255, 255, 255, .88) !important;
+  box-shadow: inset 3px 0 #79a86e, 0 3px 12px rgba(38, 76, 43, .08) !important;
+  font-weight: 750 !important;
+}
+body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"] .workspace-nav-label,
+body.workspace-mode #workspace-drawer #workspace-nav button[aria-current="page"]:before {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+body.workspace-mode #workspace-drawer .workspace-drawer-heading button {
+  background: rgba(245, 255, 242, .68) !important;
+  border: 1px solid rgba(255, 255, 255, .84) !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
