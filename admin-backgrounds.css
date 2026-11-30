@@ -248,3 +248,36 @@ body.ih-admin-background-enabled.platform-admin-mode > header button:not(.primar
     -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
   }
 }
+
+/* Frosted sign-in card: the entry point uses the same glass language as the admin. */
+body.ih-admin-background-enabled .auth.panel {
+  background: rgba(255,255,255,.62) !important;
+  border: 1px solid rgba(255,255,255,.72) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  box-shadow: 0 16px 48px rgba(12,32,24,.16), inset 0 1px rgba(255,255,255,.58) !important;
+}
+body.ih-admin-background-enabled .auth.panel :is(h1,h2,p,label,small,span,strong) {
+  color: #17251f !important;
+}
+body.ih-admin-background-enabled .auth.panel .muted {
+  color: #34463d !important;
+}
+body.ih-admin-background-enabled .auth.panel input,
+body.ih-admin-background-enabled .auth.panel select,
+body.ih-admin-background-enabled .auth.panel textarea {
+  background: rgba(255,255,255,.72) !important;
+  color: #17251f !important;
+  border-color: rgba(57,83,68,.30) !important;
+}
+body.ih-admin-background-enabled .auth.panel button:not(.primary) {
+  background: rgba(255,255,255,.58) !important;
+  color: #17251f !important;
+  border-color: rgba(57,83,68,.24) !important;
+}
+@media (max-width: 760px) {
+  body.ih-admin-background-enabled .auth.panel {
+    backdrop-filter: blur(10px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+  }
+}

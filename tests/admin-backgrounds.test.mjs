@@ -34,12 +34,14 @@ test('workspace and platform white surfaces use a readable glass treatment', () 
   assert.match(css, /backdrop-filter:\s*blur\(14px\)\s+saturate\(140%\)/);
   assert.match(css, /rgba\(255,255,255,\s*\.62\)/);
   assert.match(css, /\.workspace-mode \.panel/);
+  assert.match(css, /\.auth\.panel/);
   assert.match(css, /#overview-counts \.cc-card/);
   assert.match(css, /#app \.sa-head/);
   assert.match(css, /#app \.tc-shell/);
 });
 
-test('workspace text and form controls use darker foreground colors on glass', () => {
+test('workspace and sign-in text and form controls use darker foreground colors on glass', () => {
+  assert.match(css, /\.auth\.panel :is\(h1,h2,p,label,small,span,strong\)/);
   assert.match(css, /color:\s*#17251f\s*!important/);
   assert.match(css, /color:\s*#34463d\s*!important/);
   assert.match(css, /background:\s*rgba\(255,255,255,\s*\.72\)\s*!important/);
