@@ -381,6 +381,7 @@ test('Pro and Enterprise staff shifts are self-punched and management-reportable
   assert.match(migration, /hotel_staff_shift_one_open_per_staff/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_staff_shift_status/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_staff_shift_punch/);
+  assert.match(migration, /p_action IS NULL OR p_action NOT IN \\('start','end'\\)/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_staff_shift_report/);
   assert.match(migration, /subscription_feature_not_included: staff_shifts/);
   assert.match(migration, /maximum 31 days/);
