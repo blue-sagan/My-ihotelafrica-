@@ -2810,3 +2810,99 @@ REVOKE ALL ON FUNCTION public.hotel_staff_shift_report(uuid,date,date)
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.hotel_staff_shift_report(uuid,date,date)
   TO authenticated;
+
+
+-- Enterprise turnover alerts: changing a room from any non-dirty state to Dirty
+-- opens an audited housekeeping task. The alert is deliberately triggered by the
+-- existing room-status action; it does not infer guest checkout or create reservations.
+CREATE OR REPLACE FUNCTION private.create_room_turnover_task()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_task private.care_tasks%rowtype;
+  v_staff_ids uuid[];
+BEGIN
+  IF NEW.status IS DISTINCT FROM 'Dirty'
+     OR OLD.status IS NOT DISTINCT FROM 'Dirty' THEN
+    RETURN NEW;
+  END IF;
+
+  IF private.hotel_plan_tier(NEW.hotel_id) <> 'enterprise' THEN
+    RETURN NEW;
+  END IF;
+
+  -- Do not duplicate an open cleaning task for a room already awaiting service.
+  IF EXISTS (
+    SELECT 1
+    FROM private.care_tasks t
+    WHERE t.hotel_id = NEW.hotel_id
+      AND t.room_id = NEW.id
+      AND t.kind = 'Cleaning'
+      AND t.state IN ('Open','In progress')
+  ) THEN
+    RETURN NEW;
+  END IF;
+
+  INSERT INTO private.care_tasks (
+    hotel_id, room_id, room_number, request_id, kind, title, details,
+    priority, assignee, checklist
+  ) VALUES (
+    NEW.hotel_id,
+    NEW.id,
+    NEW.number,
+    gen_random_uuid(),
+    'Cleaning',
+    'Room turnover cleaning and inspection',
+    'Automatically created when this room was marked Dirty. Complete the checklist before returning the room to Available.',
+    'High',
+    '',
+    jsonb_build_array(
+      jsonb_build_object('label','Remove used linen and rubbish','done',false),
+      jsonb_build_object('label','Clean and disinfect room surfaces','done',false),
+      jsonb_build_object('label','Clean bathroom and replenish amenities','done',false),
+      jsonb_build_object('label','Inspect room condition and report maintenance issues','done',false)
+    )
+  )
+  RETURNING * INTO v_task;
+
+  INSERT INTO private.care_task_events (
+    hotel_id, task_id, actor_id, action, current
+  ) VALUES (
+    NEW.hotel_id, v_task.id, auth.uid(), 'created', to_jsonb(v_task)
+  );
+
+  SELECT array_agg(s.id ORDER BY s.id)
+  INTO v_staff_ids
+  FROM public.hotel_staff s
+  WHERE s.hotel_id = NEW.hotel_id
+    AND s.role = 'Housekeeping'
+    AND s.active
+    AND s.auth_user_id IS NOT NULL;
+
+  IF coalesce(cardinality(v_staff_ids), 0) > 0 THEN
+    PERFORM private.push_notification(
+      NEW.hotel_id,
+      'task_assigned',
+      'Turnover · Room ' || NEW.number,
+      'A room was marked Dirty. A cleaning and inspection task is ready.',
+      'housekeeping',
+      NULL,
+      false,
+      v_staff_ids,
+      NULL
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_room_turnover_task_after_status
+  ON public.hotel_rooms;
+CREATE TRIGGER hotel_room_turnover_task_after_status
+AFTER UPDATE OF status ON public.hotel_rooms
+FOR EACH ROW
+EXECUTE FUNCTION private.create_room_turnover_task();
