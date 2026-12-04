@@ -871,7 +871,8 @@ async function billingPanel(elId){
   if(!r.data||r.data.applicable!==true){el.innerHTML='<p class="muted">No monthly subscription is set up for this hotel.</p>';return}
   let s=r.data,open=s.open_invoice,trial=s.status==='trial';
   let statusLine=trial?'Free trial':(s.blocked?'Paused – invoice unpaid':'Active');
-  el.innerHTML='<p>Status: <strong>'+esc(statusLine)+'</strong> · '+esc(billingMoney(s.amount_kes))+' per month · grace '+esc(s.grace_hours)+' hours</p>'+
+  let planLabel=s.plan_tier==='enterprise'?'Enterprise / Plus':(s.plan_tier==='pro'?'Pro / Growth':'Starter');
+  el.innerHTML='<p>Plan: <strong>'+esc(planLabel)+'</strong> · Status: <strong>'+esc(statusLine)+'</strong> · '+esc(billingMoney(s.amount_kes))+' per month · grace '+esc(s.grace_hours)+' hours</p>'+
     (trial?'<p class="notice">Your free trial ends '+esc(billingWhen(s.trial_ends_at))+' ('+esc(s.trial_days_left)+' day(s) left). After that the first invoice of '+esc(billingMoney(s.amount_kes))+' falls due, and the workspace pauses if it stays unpaid after the grace period.</p>':
       '<p class="muted">Next due '+esc(billingWhen(s.next_due_at))+' · last paid '+esc(billingWhen(s.last_paid_at))+'</p>')+
     (open?'<div class="notice"><p><strong>Invoice '+esc(open.number)+'</strong> · '+esc(billingMoney(open.amount_kes))+' · due '+esc(billingWhen(open.due_at))+'</p><p>'+
