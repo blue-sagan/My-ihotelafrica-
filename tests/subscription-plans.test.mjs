@@ -15,6 +15,7 @@ const careUi = readFileSync(new URL('../care-panel.js', import.meta.url), 'utf8'
 const floorUi = readFileSync(new URL('../floor-plan.js', import.meta.url), 'utf8');
 const paymentsUi = readFileSync(new URL('../hotel-payments.js', import.meta.url), 'utf8');
 const shiftsUi = readFileSync(new URL('../hotel-shifts.js', import.meta.url), 'utf8');
+const housekeeperUi = readFileSync(new URL('../care-staff.js', import.meta.url), 'utf8');
 
 test('publishes the three monthly plans at the agreed KES prices', () => {
   assert.deepEqual(Object.values(plans).map(p => p.priceKes), [1200, 2000, 2700]);
@@ -389,4 +390,5 @@ test('Pro and Enterprise staff shifts are self-punched and management-reportable
   assert.match(shiftsUi, /hotel_staff_shift_punch/);
   assert.match(shiftsUi, /hotel_staff_shift_report/);
   assert.match(shiftsUi, /not a payroll calculation/);
+  assert.match(housekeeperUi, /window\.iHotelShifts\.render\('my-staff-shift'/);
 });
