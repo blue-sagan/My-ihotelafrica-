@@ -1401,10 +1401,10 @@ BEGIN
   IF v_mode NOT IN ('hotel_and_tables','fast_food_only') THEN
     RAISE EXCEPTION 'pos_not_enabled_for_property_type' USING ERRCODE = '23514';
   END IF;
-  IF p_settlement_method NOT IN ('cash','mpesa','card','room_charge') THEN
+  IF p_settlement_method IS NULL OR p_settlement_method NOT IN ('cash','mpesa','card','room_charge') THEN
     RAISE EXCEPTION 'invalid_pos_settlement_method' USING ERRCODE = '22023';
   END IF;
-  IF jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) < 1
+  IF p_lines IS NULL OR jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) < 1
      OR jsonb_array_length(p_lines) > 100 THEN
     RAISE EXCEPTION 'pos_order_requires_1_to_100_lines' USING ERRCODE = '22023';
   END IF;
@@ -1419,7 +1419,7 @@ BEGIN
   FOR v_line IN SELECT value FROM jsonb_array_elements(p_lines)
   LOOP
     IF jsonb_typeof(v_line) <> 'object'
-       OR coalesce(v_line ->> 'menu_item_id','') !~* '^[0-9a-f-]{36}$'
+       OR coalesce(v_line ->> 'menu_item_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
        OR coalesce(v_line ->> 'quantity','') !~ '^[1-9][0-9]{0,2}$' THEN
       RAISE EXCEPTION 'invalid_pos_order_line' USING ERRCODE = '22023';
     END IF;
@@ -1493,3 +1493,183 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.create_pos_order(uuid,uuid,jsonb,text,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_pos_order(uuid,uuid,jsonb,text,uuid) TO authenticated;
+
+       OR coalesce(v_line ->> 'quantity','') !~ '^[1-9][0-9]{0,2}$' THEN
+      RAISE EXCEPTION 'invalid_pos_order_line' USING ERRCODE = '22023';
+    END IF;
+    v_quantity := (v_line ->> 'quantity')::integer;
+    IF v_quantity > 50 THEN
+      RAISE EXCEPTION 'pos_quantity_limit_exceeded' USING ERRCODE = '22023';
+    END IF;
+    SELECT m.id, m.name, m.price, m.available
+    INTO v_item
+    FROM public.hotel_menu m
+    WHERE m.id = (v_line ->> 'menu_item_id')::uuid
+      AND m.hotel_id = p_hotel
+      AND m.available;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'pos_menu_item_unavailable_or_not_found' USING ERRCODE = '23503';
+    END IF;
+    v_line_total := round(v_item.price * v_quantity,2);
+    v_total := v_total + v_line_total;
+    v_lines := v_lines || jsonb_build_array(jsonb_build_object(
+      'menu_item_id', v_item.id,
+      'name', v_item.name,
+      'quantity', v_quantity,
+      'unit_price', v_item.price,
+      'line_total', v_line_total
+    ));
+  END LOOP;
+
+  IF p_settlement_method = 'room_charge' THEN
+    IF p_room_id IS NULL THEN
+      RAISE EXCEPTION 'room_charge_requires_room' USING ERRCODE = '23502';
+    END IF;
+    SELECT r.number INTO v_room_number
+    FROM public.hotel_rooms r
+    WHERE r.id = p_room_id AND r.hotel_id = p_hotel
+      AND r.status = 'Occupied';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'room_charge_requires_an_occupied_room'
+        USING ERRCODE = '23514';
+    END IF;
+    v_source := 'room_pos';
+  ELSE
+    IF p_room_id IS NOT NULL THEN
+      RAISE EXCEPTION 'room_id_not_allowed_for_non_room_charge'
+        USING ERRCODE = '22023';
+    END IF;
+    v_source := 'staff_pos';
+    v_room_number := 'POS';
+  END IF;
+
+  INSERT INTO public.hotel_orders
+    (id, hotel_id, table_id, table_code, items, total, source, outlet_id,
+     room_id, settlement_method, room_charge_status, payment_status)
+  VALUES
+    (v_order_id, p_hotel, NULL, v_room_number, v_lines, v_total, v_source,
+     p_outlet, p_room_id, p_settlement_method,
+     CASE WHEN v_source = 'room_pos' THEN 'posted' ELSE 'not_applicable' END,
+     'unpaid');
+
+  RETURN jsonb_build_object(
+    'order_id', v_order_id,
+    'total', v_total,
+    'source', v_source,
+    'settlement_method', p_settlement_method,
+    'room_charge_status', CASE WHEN v_source = 'room_pos' THEN 'posted' ELSE 'not_applicable' END,
+    'payment_status', 'unpaid',
+    'message', CASE WHEN v_source = 'room_pos'
+      THEN 'Order posted to the room-charge ledger; no payment was collected.'
+      ELSE 'Order recorded. Payment remains unverified and unpaid in iHotel.' END
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.create_pos_order(uuid,uuid,jsonb,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_pos_order(uuid,uuid,jsonb,text,uuid) TO authenticated;
+
+
+-- Keep the no-argument RPC compatible while allowing the owner to load billing
+-- for the property currently selected in the multi-property workspace picker.
+DROP FUNCTION IF EXISTS public.billing_my_status();
+CREATE FUNCTION public.billing_my_status(p_hotel uuid DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_h public.hotels%rowtype;
+  v_sub private.hotel_subscriptions%rowtype;
+  st private.billing_settings%rowtype;
+  v_invoices jsonb;
+  v_open jsonb;
+  v_properties jsonb;
+  v_tier text;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_h
+  FROM public.hotels h
+  WHERE h.owner_id = auth.uid()
+    AND (p_hotel IS NULL OR h.id = p_hotel)
+  ORDER BY h.created_at, h.id
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object(
+      'applicable', false,
+      'properties', '[]'::jsonb
+    );
+  END IF;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', h.id,
+    'name', h.name,
+    'created_at', h.created_at,
+    'plan_tier', coalesce(s.plan_tier, 'starter'),
+    'status', coalesce(s.status, 'not_started'),
+    'amount_kes', coalesce(s.amount_kes, st.default_amount),
+    'trial_ends_at', s.trial_ends_at,
+    'next_due_at', s.next_due_at,
+    'blocked', h.billing_blocked_at IS NOT NULL
+  ) ORDER BY h.created_at, h.id), '[]'::jsonb)
+  INTO v_properties
+  FROM public.hotels h
+  LEFT JOIN private.hotel_subscriptions s ON s.hotel_id = h.id
+  WHERE h.owner_id = auth.uid();
+
+  SELECT * INTO st FROM private.billing_settings WHERE id = 1;
+  SELECT * INTO v_sub FROM private.hotel_subscriptions
+  WHERE hotel_id = v_h.id;
+  v_tier := coalesce(v_sub.plan_tier, v_h.plan_tier, 'starter');
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', i.id, 'number', i.number, 'amount_kes', i.amount_kes,
+    'status', i.status, 'period_start', i.period_start, 'period_end', i.period_end,
+    'due_at', i.due_at, 'paid_at', i.paid_at, 'payment_method', i.payment_method
+  ) ORDER BY i.period_start DESC), '[]'::jsonb)
+  INTO v_invoices
+  FROM (
+    SELECT * FROM private.billing_invoices
+    WHERE hotel_id = v_h.id ORDER BY period_start DESC LIMIT 24
+  ) i;
+
+  SELECT to_jsonb(x) INTO v_open
+  FROM (
+    SELECT i.id, i.number, i.amount_kes, i.status, i.due_at,
+      greatest(0, ceil(extract(epoch FROM
+        (i.due_at + make_interval(hours => st.grace_hours) - now())) / 3600)) AS hours_left
+    FROM private.billing_invoices i
+    WHERE i.hotel_id = v_h.id AND i.status = 'due'
+    ORDER BY i.due_at LIMIT 1
+  ) x;
+
+  RETURN jsonb_build_object(
+    'applicable', coalesce(v_sub.status IN ('trial','active','blocked'), false),
+    'hotel', v_h.name,
+    'hotel_id', v_h.id,
+    'status', coalesce(v_sub.status, 'not_started'),
+    'plan_tier', v_tier,
+    'plan_limits', private.subscription_limits(v_tier),
+    'amount_kes', coalesce(v_sub.amount_kes, st.default_amount),
+    'next_due_at', v_sub.next_due_at,
+    'last_paid_at', v_sub.last_paid_at,
+    'trial_ends_at', v_sub.trial_ends_at,
+    'trial_days_left', CASE WHEN v_sub.status = 'trial' AND v_sub.trial_ends_at IS NOT NULL
+      THEN greatest(0, ceil(extract(epoch FROM (v_sub.trial_ends_at - now())) / 86400))::integer
+      ELSE 0 END,
+    'blocked', v_h.billing_blocked_at IS NOT NULL,
+    'blocked_at', v_h.billing_blocked_at,
+    'grace_hours', st.grace_hours,
+    'currency', st.currency,
+    'gateway_mode', st.gateway_mode,
+    'open_invoice', v_open,
+    'invoices', v_invoices,
+    'properties', v_properties
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.billing_my_status(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.billing_my_status(uuid) TO authenticated;
