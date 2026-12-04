@@ -189,3 +189,81 @@ DROP TRIGGER IF EXISTS hotels_subscription_property_type ON public.hotels;
 CREATE TRIGGER hotels_subscription_property_type
 BEFORE UPDATE OF mode ON public.hotels
 FOR EACH ROW EXECUTE FUNCTION private.enforce_property_type_for_plan();
+
+
+-- Expose the selected tier and its limits to the authenticated billing screen.
+CREATE OR REPLACE FUNCTION public.billing_my_status()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_hotel uuid;
+  v_sub private.hotel_subscriptions%rowtype;
+  st private.billing_settings%rowtype;
+  v_h public.hotels%rowtype;
+  v_invoices jsonb;
+  v_open jsonb;
+  v_tier text;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_h
+  FROM public.hotels
+  WHERE owner_id = auth.uid()
+  ORDER BY created_at
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('applicable', false);
+  END IF;
+
+  v_hotel := v_h.id;
+  SELECT * INTO st FROM private.billing_settings WHERE id = 1;
+  SELECT * INTO v_sub FROM private.hotel_subscriptions WHERE hotel_id = v_hotel;
+  v_tier := coalesce(v_sub.plan_tier, 'starter');
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', i.id, 'number', i.number, 'amount_kes', i.amount_kes,
+    'status', i.status, 'period_start', i.period_start, 'period_end', i.period_end,
+    'due_at', i.due_at, 'paid_at', i.paid_at, 'payment_method', i.payment_method
+  ) ORDER BY i.period_start DESC), '[]'::jsonb)
+  INTO v_invoices
+  FROM (SELECT * FROM private.billing_invoices
+        WHERE hotel_id = v_hotel ORDER BY period_start DESC LIMIT 24) i;
+
+  SELECT to_jsonb(x) INTO v_open
+  FROM (
+    SELECT i.id, i.number, i.amount_kes, i.status, i.due_at,
+      greatest(0, ceil(extract(epoch FROM
+        (i.due_at + make_interval(hours => st.grace_hours) - now())) / 3600)) AS hours_left
+    FROM private.billing_invoices i
+    WHERE i.hotel_id = v_hotel AND i.status = 'due'
+    ORDER BY i.due_at LIMIT 1
+  ) x;
+
+  RETURN jsonb_build_object(
+    'applicable', coalesce(v_sub.status IN ('trial','active','blocked'), false),
+    'hotel', v_h.name,
+    'status', coalesce(v_sub.status, 'not_started'),
+    'plan_tier', v_tier,
+    'plan_limits', private.subscription_limits(v_tier),
+    'amount_kes', coalesce(v_sub.amount_kes, st.default_amount),
+    'next_due_at', v_sub.next_due_at,
+    'last_paid_at', v_sub.last_paid_at,
+    'trial_ends_at', v_sub.trial_ends_at,
+    'trial_days_left', CASE WHEN v_sub.status = 'trial' AND v_sub.trial_ends_at IS NOT NULL
+      THEN greatest(0, ceil(extract(epoch FROM (v_sub.trial_ends_at - now())) / 86400))::integer
+      ELSE 0 END,
+    'blocked', v_h.billing_blocked_at IS NOT NULL,
+    'blocked_at', v_h.billing_blocked_at,
+    'grace_hours', st.grace_hours,
+    'currency', st.currency,
+    'gateway_mode', st.gateway_mode,
+    'open_invoice', v_open,
+    'invoices', v_invoices
+  );
+END;
+$function$;
