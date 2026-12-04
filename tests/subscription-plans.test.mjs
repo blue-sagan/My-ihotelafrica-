@@ -12,6 +12,8 @@ const hotelOps = readFileSync(new URL('../hotel-operations.html', import.meta.ur
 const restaurantOps = readFileSync(new URL('../restaurant-operations.html', import.meta.url), 'utf8');
 const inventory = readFileSync(new URL('../inventory-management.html', import.meta.url), 'utf8');
 const enterpriseUi = readFileSync(new URL('../hotel-enterprise.js', import.meta.url), 'utf8');
+const careUi = readFileSync(new URL('../care-panel.js', import.meta.url), 'utf8');
+const floorUi = readFileSync(new URL('../floor-plan.js', import.meta.url), 'utf8');
 
 test('publishes the three monthly plans at the agreed KES prices', () => {
   assert.deepEqual(Object.values(plans).map(p => p.priceKes), [1200, 2000, 2700]);
@@ -241,4 +243,12 @@ test('resaving a grandfathered plan does not rewrite its legacy billed amount', 
   assert.match(fn, /p_plan_tier = v_sub\.plan_tier/);
   assert.match(fn, /'amount_kes', v_sub\.amount_kes/);
   assert.match(fn, /'unchanged', true/);
+});
+
+
+test('Starter UI keeps basic housekeeping but hides task creation and AI CCTV controls', () => {
+  assert.match(careUi, /hotel\?\.plan_tier==='starter'/);
+  assert.match(careUi, /if\(form\)form\.remove\(\)/);
+  assert.match(floorUi, /!\['pro', 'enterprise'\]\.includes\(hotel\?\.plan_tier\)/);
+  assert.match(floorUi, /up to 2 active feeds/);
 });
