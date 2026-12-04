@@ -754,35 +754,6 @@ CREATE TRIGGER hotel_outlets_subscription_limit
 BEFORE INSERT OR UPDATE OF hotel_id, active ON public.hotel_outlets
 FOR EACH ROW EXECUTE FUNCTION private.enforce_hotel_outlet_entitlement();
 
--- A Pro trial receives its single outlet automatically; Enterprise properties may add
--- further outlets within their unlimited entitlement.
-CREATE OR REPLACE FUNCTION private.ensure_default_hotel_outlet()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-BEGIN
-  IF NEW.plan_tier IN ('pro','enterprise') THEN
-    INSERT INTO public.hotel_outlets(hotel_id, name, outlet_type, is_primary, active)
-    VALUES (NEW.hotel_id, 'Main Outlet', 'restaurant', true, true)
-    ON CONFLICT (hotel_id, name) DO NOTHING;
-  END IF;
-  RETURN NEW;
-END;
-$function$;
-DROP TRIGGER IF EXISTS hotel_subscription_default_outlet ON private.hotel_subscriptions;
-CREATE TRIGGER hotel_subscription_default_outlet
-AFTER INSERT OR UPDATE OF plan_tier ON private.hotel_subscriptions
-FOR EACH ROW EXECUTE FUNCTION private.ensure_default_hotel_outlet();
-
--- Backfill one default outlet for currently subscribed Pro/Enterprise properties.
-INSERT INTO public.hotel_outlets(hotel_id, name, outlet_type, is_primary, active)
-SELECT h.id, 'Main Outlet', 'restaurant', true, true
-FROM public.hotels h
-WHERE h.plan_tier IN ('pro','enterprise')
-ON CONFLICT (hotel_id, name) DO NOTHING;
-
 -- Keep the current table-QR path intact; add staff POS and room-charge orders beside it.
 ALTER TABLE public.hotel_orders
   ADD COLUMN IF NOT EXISTS outlet_id uuid REFERENCES public.hotel_outlets(id) ON DELETE RESTRICT,
