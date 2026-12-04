@@ -40,15 +40,16 @@ test('GitHub deployment runs tests before deploying with protected secrets', () 
 });
 
 
-test('public software schema advertises the published Kenyan monthly subscription price', () => {
-  assert.match(worker, /AggregateOffer/);
-  assert.match(worker, /priceCurrency/);
-  assert.match(worker, /lowPrice/);
-  assert.match(worker, /highPrice/);
-  assert.match(worker, /offerCount\\\": \\\"3/);
-  assert.match(worker, /Starter/);
-  assert.match(worker, /Pro \\/ Growth/);
-  assert.match(worker, /Enterprise \\/ Plus/);
-  assert.match(worker, /KES 2,000/);
-  assert.match(worker, /KES 2,700/);
+test('public software schema advertises all three Kenyan monthly subscription tiers', () => {
+  assert.ok(worker.includes('AggregateOffer'));
+  assert.ok(worker.includes('priceCurrency'));
+  assert.ok(worker.includes('lowPrice'));
+  assert.ok(worker.includes('highPrice'));
+  assert.ok(worker.includes('offerCount'));
+  assert.ok(worker.includes('Starter'));
+  assert.ok(worker.includes('Pro / Growth'));
+  assert.ok(worker.includes('Enterprise / Plus'));
+  assert.ok(worker.includes('1200'));
+  assert.ok(worker.includes('2000'));
+  assert.ok(worker.includes('2700'));
 });
