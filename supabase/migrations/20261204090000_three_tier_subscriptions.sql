@@ -1852,3 +1852,90 @@ BEGIN
     'trial_ends_at', now() + make_interval(days => v_days), 'plan_tier', 'pro');
 END;
 $function$;
+
+
+-- Starter properties may keep legacy gateway configuration stored, but must not
+-- activate automated M-Pesa/card collection. This is additive and does not rewrite
+-- or delete the existing payment settings or merchant credentials.
+CREATE OR REPLACE FUNCTION private.enforce_payment_settings_subscription()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.enabled
+     AND (NEW.mpesa_enabled OR NEW.card_enabled)
+     AND private.hotel_plan_tier(NEW.hotel_id) = 'starter' THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: automated_payments'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_payment_settings_subscription_gate
+  ON public.hotel_payment_settings;
+CREATE TRIGGER hotel_payment_settings_subscription_gate
+BEFORE INSERT OR UPDATE OF enabled, mpesa_enabled, card_enabled, hotel_id
+ON public.hotel_payment_settings
+FOR EACH ROW EXECUTE FUNCTION private.enforce_payment_settings_subscription();
+
+-- Guest QR menus must not advertise automated payment methods to Starter users.
+-- Existing menu ordering, restaurant content and account credentials remain untouched.
+CREATE OR REPLACE FUNCTION public.guest_table_menu(p_table_id uuid)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT jsonb_build_object(
+    'table', jsonb_build_object(
+      'code', t.code, 'name', t.name, 'zone', t.zone, 'seats', t.seats
+    ),
+    'hotel', jsonb_build_object(
+      'name', h.name, 'logo', h.logo_data,
+      'template', coalesce(d.template, 2), 'banner_path', d.banner_path
+    ),
+    'ordering_enabled', h.mode IN ('hotel_and_tables', 'fast_food_only'),
+    'payment_options', CASE
+      WHEN private.hotel_plan_tier(h.id) IN ('pro','enterprise') THEN coalesce((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'account_type', a.account_type,
+            'label', CASE WHEN a.account_type = 'till'
+              THEN 'Buy Goods Till' ELSE 'Paybill' END
+          )
+          ORDER BY a.account_type
+        )
+        FROM public.hotel_mpesa_accounts a
+        JOIN public.hotel_payment_settings s ON s.hotel_id = a.hotel_id
+        WHERE a.hotel_id = h.id
+          AND a.enabled = true
+          AND s.enabled = true
+          AND s.mpesa_enabled = true
+      ), '[]'::jsonb)
+      ELSE '[]'::jsonb
+    END,
+    'menu', coalesce((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', m.id, 'name', m.name, 'category', m.category,
+          'price', m.price, 'photo_path', p.photo_path
+        )
+        ORDER BY m.category, m.name, m.id
+      )
+      FROM public.hotel_menu m
+      LEFT JOIN public.hotel_menu_photos p
+        ON p.menu_id = m.id AND p.hotel_id = m.hotel_id
+      WHERE m.hotel_id = h.id AND m.available = true
+    ), '[]'::jsonb)
+  )
+  FROM public.hotel_tables t
+  JOIN public.hotels h ON h.id = t.hotel_id
+  LEFT JOIN public.hotel_menu_design d ON d.hotel_id = h.id
+  WHERE t.id = p_table_id
+    AND h.suspended_at IS NULL
+    AND h.billing_blocked_at IS NULL;
+$function$;
