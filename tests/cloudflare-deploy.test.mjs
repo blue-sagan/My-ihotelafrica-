@@ -68,6 +68,7 @@ test('public software schema advertises all three Kenyan monthly subscription ti
 test('Cloudflare production workflow requires full frontend and Worker syntax checks before deploy', () => {
   const deploy = readFileSync(new URL('../.github/workflows/deploy-cloudflare.yml', import.meta.url), 'utf8');
   assert.match(deploy, /node --check hotel-enterprise\.js/);
+  assert.match(deploy, /node --check hotel-shifts\.js/);
   assert.match(deploy, /node scripts\/check-app-inline\.mjs/);
   assert.ok(deploy.indexOf('Run project tests') < deploy.indexOf('Deploy Worker and static assets'));
   assert.ok(deploy.indexOf('Validate Worker source') < deploy.indexOf('Deploy Worker and static assets'));
