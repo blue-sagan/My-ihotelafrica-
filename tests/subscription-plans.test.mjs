@@ -304,3 +304,17 @@ test('room-charge ledger is append-only at the database trigger layer', () => {
   assert.match(migration, /hotel_room_charge_entry_append_only/);
   assert.match(migration, /room_charge_ledger_is_append_only/);
 });
+
+
+test('manual payment receipts are append-only, role-scoped, and tied to the hotel property', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_manual_payment_records/);
+  assert.match(migration, /hotel_manual_payment_receipt_append_only/);
+  assert.match(migration, /hotel_manual_payment_records_select/);
+  assert.match(migration, /private\.can_record_manual_payment\(hotel_id\)/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.record_hotel_manual_payment\(/);
+  assert.match(migration, /room_property_mismatch/);
+  assert.match(migration, /manual_payment_exceeds_remaining_balance/);
+  assert.match(migration, /pending_automated_payment_must_resolve_first/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_manual_payment_options\(/);
+  assert.match(migration, /IHM-/);
+});
