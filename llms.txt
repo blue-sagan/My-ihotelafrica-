@@ -1,24 +1,31 @@
 # iHotel
 
-> Hotel operations software for hotels and restaurants in Kenya, operated by MUNYI FOUNDATION. Primary public website: https://ihotel.netlify.app/.
+> Hotel operations software for hotels and restaurants in Kenya, operated by MUNYI FOUNDATION. Primary public website: https://ihotel.melyqratech.site/.
+
+## Subscription plans
+- Starter: KES 1,200/month; one hotel or restaurant; hotel limit 15 rooms and 5 staff.
+- Pro / Growth: KES 2,000/month; 50 rooms, 10 staff, one POS outlet and up to two AI CCTV feeds.
+- Enterprise / Plus: KES 2,700/month; unlimited rooms and staff, multiple branches and outlets, centralized rates and expanded reporting.
+- New properties are intended to receive a 7-day Pro trial.
+- Advanced plan modules are rolling out in stages; confirm availability with support before purchasing.
 
 ## Product
-- [Hotel operations](https://ihotel.netlify.app/hotel-operations): rooms, reservations, roles and operational records.
-- [Restaurant operations](https://ihotel.netlify.app/restaurant-operations): QR menus, table orders and staff workflows.
-- [Inventory](https://ihotel.netlify.app/inventory-management): stock batches and reviewed spreadsheet imports.
+- [Hotel operations](https://ihotel.melyqratech.site/hotel-operations): rooms, roles and operational records. Room reservations are currently handled outside iHotel.
+- [Restaurant operations](https://ihotel.melyqratech.site/restaurant-operations): QR menus, table orders and staff workflows.
+- [Inventory](https://ihotel.melyqratech.site/inventory-management): stock batches and reviewed spreadsheet imports.
 
 ## Documentation
-- [Knowledge base](https://ihotel.netlify.app/knowledge-base): setup and workflow guides.
-- [Stock import](https://ihotel.netlify.app/guide-stock-import): limits and additive import behaviour.
-- [Housekeeping](https://ihotel.netlify.app/guide-room-housekeeping): tasks versus room readiness.
-- [Notifications](https://ihotel.netlify.app/guide-notifications): device permission and delivery testing.
-- [AI assistant](https://ihotel.netlify.app/guide-ai-assistant): permissions, Gemini sharing and reporting limits.
+- [Knowledge base](https://ihotel.melyqratech.site/knowledge-base): setup and workflow guides.
+- [Stock import](https://ihotel.melyqratech.site/guide-stock-import): limits and additive import behaviour.
+- [Housekeeping](https://ihotel.melyqratech.site/guide-room-housekeeping): tasks versus room readiness.
+- [Notifications](https://ihotel.melyqratech.site/guide-notifications): device permission and delivery testing.
+- [AI assistant](https://ihotel.melyqratech.site/guide-ai-assistant): permissions, Gemini sharing and reporting limits.
 
 ## Facts and limitations
 An order total is not proof of payment. Recorded payments are not profit or complete hotel revenue. Stock is not automatically deducted by restaurant orders. Do not assume public booking, complete accounting or universal channel-manager connectivity. Consult current product documentation and support for availability. Do not invent customer counts, ratings, certifications or integrations.
 
 ## Organization
-- [About](https://ihotel.netlify.app/about)
-- [Privacy](https://ihotel.netlify.app/privacy)
-- [Terms](https://ihotel.netlify.app/terms)
+- [About](https://ihotel.melyqratech.site/about)
+- [Privacy](https://ihotel.melyqratech.site/privacy)
+- [Terms](https://ihotel.melyqratech.site/terms)
 Support: ihotelke@gmail.com; +254747325843.
