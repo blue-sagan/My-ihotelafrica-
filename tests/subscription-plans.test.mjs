@@ -281,3 +281,11 @@ test('room-charge and outlet stock balances are restricted to management roles',
   assert.match(migration, /CREATE POLICY hotel_room_charge_entries_manager_select[\s\S]*?private\.can_manage_hotel\(hotel_id\)/);
   assert.match(migration, /CREATE POLICY hotel_outlet_stock_levels_manager_select[\s\S]*?private\.can_manage_hotel\(hotel_id\)/);
 });
+
+
+test('robots.txt allows public pages and advertises the canonical sitemap', () => {
+  const robots = readFileSync(new URL('../robots.txt', import.meta.url), 'utf8');
+  assert.match(robots, /User-agent: \*/);
+  assert.match(robots, /Allow: \/);
+  assert.match(robots, /Sitemap: https:\/\/ihotel\.melyqratech\.site\/sitemap\.xml/);
+});
