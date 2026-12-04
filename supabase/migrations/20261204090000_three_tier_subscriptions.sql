@@ -105,7 +105,7 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $function$
 BEGIN
-  IF auth.role() = 'authenticated'
+  IF auth.uid() IS NOT NULL
      AND pg_trigger_depth() = 1
      AND (NEW.plan_tier IS DISTINCT FROM OLD.plan_tier
        OR NEW.max_rooms IS DISTINCT FROM OLD.max_rooms
@@ -785,7 +785,7 @@ ON CONFLICT (hotel_id, name) DO NOTHING;
 
 -- Keep the current table-QR path intact; add staff POS and room-charge orders beside it.
 ALTER TABLE public.hotel_orders
-  ADD COLUMN IF NOT EXISTS outlet_id uuid REFERENCES public.hotel_outlets(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS outlet_id uuid REFERENCES public.hotel_outlets(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'table_qr',
   ADD COLUMN IF NOT EXISTS room_id uuid REFERENCES public.hotel_rooms(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS settlement_method text NOT NULL DEFAULT 'guest_payment',
@@ -954,3 +954,274 @@ DROP TRIGGER IF EXISTS hotel_order_room_charge_post ON public.hotel_orders;
 CREATE TRIGGER hotel_order_room_charge_post
 AFTER INSERT ON public.hotel_orders
 FOR EACH ROW EXECUTE FUNCTION private.post_hotel_room_charge();
+
+
+-- Reject plan downgrades that would leave data outside the target plan entitlement.
+-- Operators must remove excess resources / group memberships before changing tier.
+CREATE OR REPLACE FUNCTION private.guard_hotel_subscription_downgrade()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_mode text;
+  v_limits jsonb;
+  v_room_limit integer;
+  v_staff_limit integer;
+  v_camera_limit integer;
+  v_outlet_limit integer;
+  v_room_count bigint;
+  v_staff_count bigint;
+  v_camera_count bigint;
+  v_outlet_count bigint;
+BEGIN
+  IF NEW.plan_tier = OLD.plan_tier THEN
+    RETURN NEW;
+  END IF;
+
+  -- Only enforce the constraints on a downgrade. Unknown values are rejected
+  -- by the plan-tier CHECK constraint and cannot bypass this validation.
+  IF CASE OLD.plan_tier
+      WHEN 'enterprise' THEN 3
+      WHEN 'pro' THEN 2
+      ELSE 1
+    END <= CASE NEW.plan_tier
+      WHEN 'enterprise' THEN 3
+      WHEN 'pro' THEN 2
+      ELSE 1
+    END THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT h.mode INTO v_mode
+  FROM public.hotels h
+  WHERE h.id = NEW.hotel_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'hotel_not_found' USING ERRCODE = '23503';
+  END IF;
+
+  IF NEW.plan_tier = 'starter' AND v_mode = 'hotel_and_tables' THEN
+    RAISE EXCEPTION 'subscription_downgrade_property_type_conflict: Starter supports hotel-only or restaurant-only properties'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.plan_tier <> 'enterprise' AND EXISTS (
+    SELECT 1 FROM public.hotel_group_properties gp
+    WHERE gp.hotel_id = NEW.hotel_id
+  ) THEN
+    RAISE EXCEPTION 'subscription_downgrade_enterprise_group_required: remove this property from its Enterprise group first'
+      USING ERRCODE = '23514';
+  END IF;
+
+  v_limits := private.subscription_limits(NEW.plan_tier);
+  v_room_limit := CASE WHEN v_mode = 'fast_food_only' THEN 0
+                       ELSE (v_limits ->> 'rooms')::integer END;
+  v_staff_limit := (v_limits ->> 'staff')::integer;
+  v_camera_limit := (v_limits ->> 'cameras')::integer;
+  v_outlet_limit := (v_limits ->> 'outlets')::integer;
+
+  SELECT count(*) INTO v_room_count
+  FROM public.hotel_rooms r WHERE r.hotel_id = NEW.hotel_id;
+  IF v_room_limit IS NOT NULL AND v_room_count > v_room_limit THEN
+    RAISE EXCEPTION 'subscription_downgrade_room_limit: property has % rooms; target plan allows %',
+      v_room_count, v_room_limit USING ERRCODE = '23514';
+  END IF;
+
+  SELECT 1 + count(*) INTO v_staff_count
+  FROM public.hotel_staff s WHERE s.hotel_id = NEW.hotel_id AND s.active;
+  IF v_staff_limit IS NOT NULL AND v_staff_count > v_staff_limit THEN
+    RAISE EXCEPTION 'subscription_downgrade_staff_limit: property has % active accounts including owner; target plan allows %',
+      v_staff_count, v_staff_limit USING ERRCODE = '23514';
+  END IF;
+
+  SELECT count(*) INTO v_camera_count
+  FROM private.restaurant_cameras c
+  WHERE c.hotel_id = NEW.hotel_id AND c.active;
+  IF v_camera_limit IS NOT NULL AND v_camera_count > v_camera_limit THEN
+    RAISE EXCEPTION 'subscription_downgrade_camera_limit: property has % active camera feeds; target plan allows %',
+      v_camera_count, v_camera_limit USING ERRCODE = '23514';
+  END IF;
+
+  SELECT count(*) INTO v_outlet_count
+  FROM public.hotel_outlets o
+  WHERE o.hotel_id = NEW.hotel_id AND o.active;
+  IF v_outlet_limit IS NOT NULL AND v_outlet_count > v_outlet_limit THEN
+    RAISE EXCEPTION 'subscription_downgrade_outlet_limit: property has % active outlets; target plan allows %',
+      v_outlet_count, v_outlet_limit USING ERRCODE = '23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_subscription_downgrade_guard
+  ON private.hotel_subscriptions;
+CREATE TRIGGER hotel_subscription_downgrade_guard
+BEFORE UPDATE OF plan_tier ON private.hotel_subscriptions
+FOR EACH ROW EXECUTE FUNCTION private.guard_hotel_subscription_downgrade();
+
+-- Outlet stock is a per-outlet allocation ledger. It deliberately does not
+-- mutate legacy property-wide hotel_stock_batches quantities.
+CREATE TABLE IF NOT EXISTS public.hotel_outlet_stock_levels (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  hotel_id uuid NOT NULL REFERENCES public.hotels(id) ON DELETE CASCADE,
+  outlet_id uuid NOT NULL REFERENCES public.hotel_outlets(id) ON DELETE RESTRICT,
+  stock_batch_id uuid NOT NULL REFERENCES public.hotel_stock_batches(id) ON DELETE RESTRICT,
+  quantity numeric(14,3) NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+  low_stock numeric(14,3) NOT NULL DEFAULT 0 CHECK (low_stock >= 0),
+  last_reason text NOT NULL DEFAULT '',
+  updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (outlet_id, stock_batch_id),
+  CHECK (length(last_reason) <= 500)
+);
+CREATE INDEX IF NOT EXISTS hotel_outlet_stock_levels_hotel_idx
+  ON public.hotel_outlet_stock_levels(hotel_id, outlet_id);
+
+CREATE TABLE IF NOT EXISTS public.hotel_outlet_stock_movements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  hotel_id uuid NOT NULL REFERENCES public.hotels(id) ON DELETE RESTRICT,
+  outlet_id uuid NOT NULL REFERENCES public.hotel_outlets(id) ON DELETE RESTRICT,
+  stock_batch_id uuid NOT NULL REFERENCES public.hotel_stock_batches(id) ON DELETE RESTRICT,
+  level_id uuid REFERENCES public.hotel_outlet_stock_levels(id) ON DELETE SET NULL,
+  movement_type text NOT NULL CHECK (movement_type IN ('opening_balance','adjustment')),
+  quantity_delta numeric(14,3) NOT NULL,
+  quantity_after numeric(14,3) NOT NULL CHECK (quantity_after >= 0),
+  reason text NOT NULL DEFAULT '',
+  actor_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  occurred_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (length(reason) <= 500)
+);
+CREATE INDEX IF NOT EXISTS hotel_outlet_stock_movements_hotel_idx
+  ON public.hotel_outlet_stock_movements(hotel_id, outlet_id, occurred_at DESC);
+
+ALTER TABLE public.hotel_outlet_stock_levels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.hotel_outlet_stock_movements ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS hotel_outlet_stock_levels_member_select
+  ON public.hotel_outlet_stock_levels;
+CREATE POLICY hotel_outlet_stock_levels_member_select
+  ON public.hotel_outlet_stock_levels
+  FOR SELECT TO authenticated
+  USING (private.can_access_hotel(hotel_id));
+DROP POLICY IF EXISTS hotel_outlet_stock_levels_manager_insert
+  ON public.hotel_outlet_stock_levels;
+CREATE POLICY hotel_outlet_stock_levels_manager_insert
+  ON public.hotel_outlet_stock_levels
+  FOR INSERT TO authenticated
+  WITH CHECK (private.can_manage_hotel(hotel_id));
+DROP POLICY IF EXISTS hotel_outlet_stock_levels_manager_update
+  ON public.hotel_outlet_stock_levels;
+CREATE POLICY hotel_outlet_stock_levels_manager_update
+  ON public.hotel_outlet_stock_levels
+  FOR UPDATE TO authenticated
+  USING (private.can_manage_hotel(hotel_id))
+  WITH CHECK (private.can_manage_hotel(hotel_id));
+
+DROP POLICY IF EXISTS hotel_outlet_stock_movements_manager_select
+  ON public.hotel_outlet_stock_movements;
+CREATE POLICY hotel_outlet_stock_movements_manager_select
+  ON public.hotel_outlet_stock_movements
+  FOR SELECT TO authenticated
+  USING (private.can_manage_hotel(hotel_id));
+
+GRANT SELECT, INSERT, UPDATE ON public.hotel_outlet_stock_levels TO authenticated;
+GRANT SELECT ON public.hotel_outlet_stock_movements TO authenticated;
+REVOKE ALL ON public.hotel_outlet_stock_levels,
+  public.hotel_outlet_stock_movements FROM anon;
+
+CREATE OR REPLACE FUNCTION private.guard_hotel_outlet_stock_level()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_outlet_hotel uuid;
+  v_stock_hotel uuid;
+BEGIN
+  IF TG_OP = 'UPDATE' AND (
+       NEW.hotel_id IS DISTINCT FROM OLD.hotel_id
+       OR NEW.outlet_id IS DISTINCT FROM OLD.outlet_id
+       OR NEW.stock_batch_id IS DISTINCT FROM OLD.stock_batch_id
+  ) THEN
+    RAISE EXCEPTION 'outlet_stock_identity_is_immutable'
+      USING ERRCODE = '23514';
+  END IF;
+  SELECT o.hotel_id INTO v_outlet_hotel
+  FROM public.hotel_outlets o
+  WHERE o.id = NEW.outlet_id AND o.active;
+  SELECT b.hotel_id INTO v_stock_hotel
+  FROM public.hotel_stock_batches b
+  WHERE b.id = NEW.stock_batch_id;
+  IF v_outlet_hotel IS DISTINCT FROM NEW.hotel_id
+     OR v_stock_hotel IS DISTINCT FROM NEW.hotel_id THEN
+    RAISE EXCEPTION 'outlet_stock_property_mismatch'
+      USING ERRCODE = '23514';
+  END IF;
+  NEW.updated_at := now();
+  IF auth.uid() IS NOT NULL THEN NEW.updated_by := auth.uid(); END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_outlet_stock_level_guard
+  ON public.hotel_outlet_stock_levels;
+CREATE TRIGGER hotel_outlet_stock_level_guard
+BEFORE INSERT OR UPDATE ON public.hotel_outlet_stock_levels
+FOR EACH ROW EXECUTE FUNCTION private.guard_hotel_outlet_stock_level();
+
+CREATE OR REPLACE FUNCTION private.audit_hotel_outlet_stock_movement()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_delta numeric(14,3);
+  v_type text;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    v_delta := NEW.quantity;
+    v_type := 'opening_balance';
+  ELSE
+    v_delta := NEW.quantity - OLD.quantity;
+    v_type := 'adjustment';
+  END IF;
+  IF v_delta <> 0 THEN
+    INSERT INTO public.hotel_outlet_stock_movements
+      (hotel_id, outlet_id, stock_batch_id, level_id, movement_type,
+       quantity_delta, quantity_after, reason, actor_id)
+    VALUES
+      (NEW.hotel_id, NEW.outlet_id, NEW.stock_batch_id, NEW.id, v_type,
+       v_delta, NEW.quantity, NEW.last_reason,
+       coalesce(auth.uid(), NEW.updated_by));
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_outlet_stock_movement_audit
+  ON public.hotel_outlet_stock_levels;
+CREATE TRIGGER hotel_outlet_stock_movement_audit
+AFTER INSERT OR UPDATE OF quantity ON public.hotel_outlet_stock_levels
+FOR EACH ROW EXECUTE FUNCTION private.audit_hotel_outlet_stock_movement();
+
+CREATE OR REPLACE FUNCTION private.prevent_outlet_stock_movement_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'outlet_stock_movement_log_is_append_only'
+    USING ERRCODE = '42501';
+END;
+$function$;
+DROP TRIGGER IF EXISTS hotel_outlet_stock_movement_append_only
+  ON public.hotel_outlet_stock_movements;
+CREATE TRIGGER hotel_outlet_stock_movement_append_only
+BEFORE UPDATE OR DELETE ON public.hotel_outlet_stock_movements
+FOR EACH ROW EXECUTE FUNCTION private.prevent_outlet_stock_movement_mutation();
