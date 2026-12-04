@@ -289,3 +289,11 @@ test('robots.txt allows public pages and advertises the canonical sitemap', () =
   assert.ok(robots.includes('Allow: /'));
   assert.ok(robots.includes('Sitemap: https://ihotel.melyqratech.site/sitemap.xml'));
 });
+
+
+test('Pro POS is available for hotel-only properties without enabling guest QR ordering', () => {
+  assert.match(migration, /IF NEW\.source IN \('staff_pos','room_pos'\) THEN\s+RETURN NEW/);
+  const pos = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.create_pos_order('));
+  assert.doesNotMatch(pos, /pos_not_enabled_for_property_type/);
+  assert.match(migration, /hotel_orders_authenticated_member_gate[\s\S]*?AS RESTRICTIVE[\s\S]*?private\.can_access_hotel\(hotel_id\)/);
+});
