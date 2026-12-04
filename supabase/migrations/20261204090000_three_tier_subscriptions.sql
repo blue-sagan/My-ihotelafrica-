@@ -2104,3 +2104,317 @@ DROP TRIGGER IF EXISTS hotel_room_charge_entry_append_only
 CREATE TRIGGER hotel_room_charge_entry_append_only
 BEFORE UPDATE OR DELETE ON public.hotel_room_charge_entries
 FOR EACH ROW EXECUTE FUNCTION private.prevent_room_charge_entry_mutation();
+
+
+-- Starter manual payment receipts. These records are explicitly staff-entered and
+-- never initiate or imply an automated payment-provider confirmation.
+CREATE OR REPLACE FUNCTION private.can_record_manual_payment(p_hotel uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT auth.uid() IS NOT NULL AND (
+    EXISTS (SELECT 1 FROM public.hotels h
+            WHERE h.id = p_hotel AND h.owner_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.hotel_staff s
+               WHERE s.hotel_id = p_hotel
+                 AND s.auth_user_id = auth.uid()
+                 AND s.active
+                 AND s.role IN ('Admin','Manager','Reception'))
+  );
+$function$;
+REVOKE ALL ON FUNCTION private.can_record_manual_payment(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.can_record_manual_payment(uuid) TO authenticated;
+
+CREATE TABLE IF NOT EXISTS public.hotel_manual_payment_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  hotel_id uuid NOT NULL REFERENCES public.hotels(id) ON DELETE RESTRICT,
+  order_id uuid REFERENCES public.hotel_orders(id) ON DELETE RESTRICT,
+  room_id uuid REFERENCES public.hotel_rooms(id) ON DELETE RESTRICT,
+  receipt_number text NOT NULL UNIQUE,
+  amount numeric(12,2) NOT NULL CHECK (amount > 0),
+  currency text NOT NULL DEFAULT 'KES' CHECK (currency = 'KES'),
+  payment_method text NOT NULL
+    CHECK (payment_method IN ('cash','mpesa_manual','card_manual','bank_transfer','other')),
+  reference_number text NOT NULL DEFAULT '' CHECK (length(reference_number) <= 120),
+  notes text NOT NULL DEFAULT '' CHECK (length(notes) <= 500),
+  received_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (order_id IS NOT NULL OR room_id IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS hotel_manual_payment_records_hotel_created_idx
+  ON public.hotel_manual_payment_records(hotel_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS hotel_manual_payment_records_order_idx
+  ON public.hotel_manual_payment_records(order_id, created_at DESC)
+  WHERE order_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS hotel_manual_payment_records_room_idx
+  ON public.hotel_manual_payment_records(room_id, created_at DESC)
+  WHERE room_id IS NOT NULL;
+
+ALTER TABLE public.hotel_manual_payment_records ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS hotel_manual_payment_records_select
+  ON public.hotel_manual_payment_records;
+CREATE POLICY hotel_manual_payment_records_select
+  ON public.hotel_manual_payment_records
+  FOR SELECT TO authenticated
+  USING (private.can_record_manual_payment(hotel_id));
+GRANT SELECT ON public.hotel_manual_payment_records TO authenticated;
+REVOKE ALL ON public.hotel_manual_payment_records FROM anon;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.hotel_manual_payment_records FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION private.prevent_manual_payment_record_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'manual_payment_receipts_are_append_only'
+    USING ERRCODE = '42501';
+END;
+$function$;
+DROP TRIGGER IF EXISTS hotel_manual_payment_receipt_append_only
+  ON public.hotel_manual_payment_records;
+CREATE TRIGGER hotel_manual_payment_receipt_append_only
+BEFORE UPDATE OR DELETE ON public.hotel_manual_payment_records
+FOR EACH ROW EXECUTE FUNCTION private.prevent_manual_payment_record_mutation();
+
+CREATE OR REPLACE FUNCTION public.hotel_manual_payment_options(p_hotel uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_rooms jsonb;
+  v_orders jsonb;
+  v_receipts jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR NOT private.can_record_manual_payment(p_hotel) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', x.id, 'number', x.number, 'room_type', x.room_type, 'status', x.status
+  ) ORDER BY x.number), '[]'::jsonb)
+  INTO v_rooms
+  FROM (
+    SELECT r.id, r.number, r.room_type, r.status
+    FROM public.hotel_rooms r
+    WHERE r.hotel_id = p_hotel
+    ORDER BY r.number
+    LIMIT 250
+  ) x;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', x.id, 'table_code', x.table_code, 'source', x.source,
+    'total', x.total, 'payment_status', x.payment_status,
+    'created_at', x.created_at
+  ) ORDER BY x.created_at DESC), '[]'::jsonb)
+  INTO v_orders
+  FROM (
+    SELECT o.id, o.table_code, o.source, o.total,
+      o.payment_status, o.created_at
+    FROM public.hotel_orders o
+    WHERE o.hotel_id = p_hotel
+      AND o.status <> 'Cancelled'
+      AND o.payment_status <> 'paid'
+    ORDER BY o.created_at DESC
+    LIMIT 100
+  ) x;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'receipt_number', x.receipt_number,
+    'amount', x.amount,
+    'payment_method', x.payment_method,
+    'reference_number', x.reference_number,
+    'notes', x.notes,
+    'created_at', x.created_at,
+    'room_number', x.room_number,
+    'order_label', x.order_label
+  ) ORDER BY x.created_at DESC), '[]'::jsonb)
+  INTO v_receipts
+  FROM (
+    SELECT r.receipt_number, r.amount, r.payment_method,
+      r.reference_number, r.notes, r.created_at,
+      rm.number AS room_number,
+      CASE WHEN o.source = 'room_pos' THEN 'Room ' || coalesce(o.table_code,'')
+           WHEN o.source = 'staff_pos' THEN 'Staff POS'
+           WHEN o.id IS NOT NULL THEN 'Table ' || coalesce(o.table_code,'')
+           ELSE NULL END AS order_label
+    FROM public.hotel_manual_payment_records r
+    LEFT JOIN public.hotel_rooms rm ON rm.id = r.room_id
+    LEFT JOIN public.hotel_orders o ON o.id = r.order_id
+    WHERE r.hotel_id = p_hotel
+    ORDER BY r.created_at DESC
+    LIMIT 20
+  ) x;
+
+  RETURN jsonb_build_object(
+    'rooms', v_rooms,
+    'orders', v_orders,
+    'recent_receipts', v_receipts
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hotel_manual_payment_options(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hotel_manual_payment_options(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.record_hotel_manual_payment(
+  p_hotel uuid,
+  p_order_id uuid,
+  p_room_id uuid,
+  p_amount numeric,
+  p_payment_method text,
+  p_reference_number text DEFAULT '',
+  p_notes text DEFAULT ''
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_owner boolean;
+  v_live boolean;
+  v_order record;
+  v_room_hotel uuid;
+  v_room_id uuid := p_room_id;
+  v_provider_paid numeric(12,2) := 0;
+  v_manual_paid numeric(12,2) := 0;
+  v_remaining numeric(12,2);
+  v_new_paid numeric(12,2);
+  v_receipt text;
+  v_id uuid := gen_random_uuid();
+  v_now timestamptz := now();
+BEGIN
+  IF auth.uid() IS NULL OR NOT private.can_record_manual_payment(p_hotel) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.hotel_is_live(p_hotel) THEN
+    RAISE EXCEPTION 'hotel_inactive' USING ERRCODE = '42501';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount > 1000000 THEN
+    RAISE EXCEPTION 'invalid_payment_amount' USING ERRCODE = '22023';
+  END IF;
+  IF p_payment_method IS NULL OR p_payment_method NOT IN
+    ('cash','mpesa_manual','card_manual','bank_transfer','other') THEN
+    RAISE EXCEPTION 'invalid_manual_payment_method' USING ERRCODE = '22023';
+  END IF;
+  IF length(coalesce(p_reference_number,'')) > 120
+     OR length(coalesce(p_notes,'')) > 500 THEN
+    RAISE EXCEPTION 'payment_reference_or_notes_too_long' USING ERRCODE = '22023';
+  END IF;
+  IF p_order_id IS NULL AND p_room_id IS NULL THEN
+    RAISE EXCEPTION 'payment_requires_an_order_or_room' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_room_id IS NOT NULL THEN
+    SELECT r.hotel_id INTO v_room_hotel
+    FROM public.hotel_rooms r
+    WHERE r.id = p_room_id;
+    IF v_room_hotel IS DISTINCT FROM p_hotel THEN
+      RAISE EXCEPTION 'room_property_mismatch' USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  IF p_order_id IS NOT NULL THEN
+    SELECT o.hotel_id, o.total, o.payment_status, o.status,
+      o.room_id, o.source
+    INTO v_order
+    FROM public.hotel_orders o
+    WHERE o.id = p_order_id AND o.hotel_id = p_hotel
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'order_not_found_for_property' USING ERRCODE = '23503';
+    END IF;
+    IF v_order.status = 'Cancelled' THEN
+      RAISE EXCEPTION 'cannot_record_payment_for_cancelled_order'
+        USING ERRCODE = '23514';
+    END IF;
+    IF v_order.payment_status IN ('paid','refunded') THEN
+      RAISE EXCEPTION 'order_is_already_paid_or_refunded'
+        USING ERRCODE = '23514';
+    END IF;
+    IF v_order.room_id IS NOT NULL THEN
+      IF p_room_id IS NOT NULL AND p_room_id <> v_order.room_id THEN
+        RAISE EXCEPTION 'payment_room_does_not_match_order'
+          USING ERRCODE = '23514';
+      END IF;
+      v_room_id := v_order.room_id;
+    ELSIF p_room_id IS NOT NULL THEN
+      RAISE EXCEPTION 'room_payment_must_use_a_room_order_or_room_only_receipt'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.hotel_payment_intents i
+      WHERE i.order_id = p_order_id AND i.hotel_id = p_hotel
+        AND i.status IN ('created','pending')
+    ) THEN
+      RAISE EXCEPTION 'pending_automated_payment_must_resolve_first'
+        USING ERRCODE = '55000';
+    END IF;
+    SELECT coalesce(sum(i.amount),0) INTO v_provider_paid
+    FROM public.hotel_payment_intents i
+    WHERE i.order_id = p_order_id AND i.hotel_id = p_hotel
+      AND i.status = 'succeeded';
+    SELECT coalesce(sum(r.amount),0) INTO v_manual_paid
+    FROM public.hotel_manual_payment_records r
+    WHERE r.order_id = p_order_id;
+    v_remaining := v_order.total - v_provider_paid - v_manual_paid;
+    IF p_amount > v_remaining THEN
+      RAISE EXCEPTION 'manual_payment_exceeds_remaining_balance: % remaining',
+        greatest(v_remaining,0) USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  v_receipt := 'IHM-' || to_char(v_now AT TIME ZONE 'Africa/Nairobi','YYYYMMDD')
+    || '-' || upper(substr(replace(v_id::text,'-',''),1,8));
+
+  INSERT INTO public.hotel_manual_payment_records(
+    id, hotel_id, order_id, room_id, receipt_number, amount,
+    payment_method, reference_number, notes, received_by, created_at
+  ) VALUES (
+    v_id, p_hotel, p_order_id, v_room_id, v_receipt, p_amount,
+    p_payment_method, coalesce(p_reference_number,''), coalesce(p_notes,''),
+    auth.uid(), v_now
+  );
+
+  IF p_order_id IS NOT NULL THEN
+    v_new_paid := v_provider_paid + v_manual_paid + p_amount;
+    IF v_new_paid >= v_order.total THEN
+      UPDATE public.hotel_orders
+      SET payment_status = 'paid',
+          paid_at = coalesce(paid_at, v_now),
+          payment_reference = v_receipt
+      WHERE id = p_order_id AND hotel_id = p_hotel;
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'id', v_id,
+    'receipt_number', v_receipt,
+    'hotel_id', p_hotel,
+    'order_id', p_order_id,
+    'room_id', v_room_id,
+    'amount', p_amount,
+    'currency', 'KES',
+    'payment_method', p_payment_method,
+    'reference_number', coalesce(p_reference_number,''),
+    'notes', coalesce(p_notes,''),
+    'created_at', v_now,
+    'order_paid', CASE WHEN p_order_id IS NULL THEN NULL
+      ELSE v_new_paid >= v_order.total END,
+    'remaining_balance', CASE WHEN p_order_id IS NULL THEN NULL
+      ELSE greatest(v_order.total - v_provider_paid - v_manual_paid - p_amount,0) END
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.record_hotel_manual_payment(uuid,uuid,uuid,numeric,text,text,text)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_hotel_manual_payment(uuid,uuid,uuid,numeric,text,text,text)
+  TO authenticated;
