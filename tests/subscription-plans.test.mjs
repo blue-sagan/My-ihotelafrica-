@@ -10,6 +10,7 @@ const seoWorker = readFileSync(new URL('../seo-worker-core.js', import.meta.url)
 const hotelOps = readFileSync(new URL('../hotel-operations.html', import.meta.url), 'utf8');
 const restaurantOps = readFileSync(new URL('../restaurant-operations.html', import.meta.url), 'utf8');
 const inventory = readFileSync(new URL('../inventory-management.html', import.meta.url), 'utf8');
+const enterpriseUi = readFileSync(new URL('../hotel-enterprise.js', import.meta.url), 'utf8');
 
 test('publishes the three monthly plans at the agreed KES prices', () => {
   assert.deepEqual(Object.values(plans).map(p => p.priceKes), [1200, 2000, 2700]);
@@ -171,4 +172,22 @@ test('Pro trial outlet creation follows property entitlement synchronization', (
   assert.match(migration, /hotel_default_outlet_after_entitlement/);
   assert.match(migration, /AFTER UPDATE OF plan_tier ON public\.hotels/);
   assert.doesNotMatch(migration, /hotel_subscription_default_outlet\s+AFTER/);
+});
+
+
+test('POS and Enterprise operations are wired into the authenticated workspace navigation', () => {
+  assert.ok(app.includes('<script src="hotel-enterprise.js"></script>'));
+  assert.match(app, /hasPosPlan=\['pro','enterprise'\]/);
+  assert.match(app, /tabs\.push\(\['enterprise','POS'\]\)/);
+  assert.match(app, /window\.iHotelEnterprise\.render\('enterprise-ops-mount'/);
+  assert.match(app, /billing_my_status',\{p_hotel:hotel\.id\}/);
+  assert.match(app, /billing_change_plan/);
+  assert.match(enterpriseUi, /create_pos_order/);
+  assert.match(enterpriseUi, /apply_hotel_group_rates/);
+  assert.match(enterpriseUi, /hotel_outlet_stock_levels/);
+});
+
+test('POS order lists and printable bills distinguish table, staff POS and room-charge sources', () => {
+  assert.match(app, /o\.source==='room_pos'\?'Room '/);
+  assert.match(app, /o\.source==='staff_pos'\?'POS'/);
 });
