@@ -22,6 +22,23 @@ ALTER TABLE private.hotel_subscriptions
 COMMENT ON COLUMN private.hotel_subscriptions.plan_tier IS
   'Subscription entitlement tier. Existing mixed hotel/restaurant customers are mapped to Pro without changing their legacy amount.';
 
+ALTER TABLE public.hotels
+  ADD COLUMN IF NOT EXISTS plan_tier text NOT NULL DEFAULT 'starter',
+  ADD COLUMN IF NOT EXISTS max_rooms integer NOT NULL DEFAULT 15,
+  ADD COLUMN IF NOT EXISTS max_cameras integer NOT NULL DEFAULT 0;
+
+ALTER TABLE public.hotels
+  ADD CONSTRAINT hotels_plan_tier_check
+  CHECK (plan_tier IN ('starter','pro','enterprise'));
+
+ALTER TABLE public.hotels
+  ADD CONSTRAINT hotels_max_rooms_nonnegative
+  CHECK (max_rooms IS NULL OR max_rooms >= 0);
+
+ALTER TABLE public.hotels
+  ADD CONSTRAINT hotels_max_cameras_nonnegative
+  CHECK (max_cameras IS NULL OR max_cameras >= 0);
+
 -- Canonical limits are also exposed as a database function for server-side consumers.
 CREATE OR REPLACE FUNCTION private.subscription_limits(p_plan_tier text)
 RETURNS jsonb
@@ -36,6 +53,91 @@ AS $function$
     ELSE jsonb_build_object('rooms',15,'staff',5,'outlets',0,'cameras',0,'branches',1)
   END;
 $function$;
+
+-- Keep property-level entitlement snapshots synchronized with the subscription.
+CREATE OR REPLACE FUNCTION private.sync_hotel_plan_entitlements()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_mode text;
+  v_max_rooms integer;
+  v_max_cameras integer;
+BEGIN
+  SELECT h.mode INTO v_mode FROM public.hotels h WHERE h.id = NEW.hotel_id;
+  IF NOT FOUND THEN RETURN NEW; END IF;
+
+  v_max_rooms := CASE
+    WHEN v_mode = 'fast_food_only' THEN 0
+    WHEN NEW.plan_tier = 'enterprise' THEN NULL
+    WHEN NEW.plan_tier = 'pro' THEN 50
+    ELSE 15
+  END;
+  v_max_cameras := CASE
+    WHEN NEW.plan_tier = 'enterprise' THEN NULL
+    WHEN NEW.plan_tier = 'pro' THEN 2
+    ELSE 0
+  END;
+
+  UPDATE public.hotels
+  SET plan_tier = NEW.plan_tier,
+      max_rooms = v_max_rooms,
+      max_cameras = v_max_cameras
+  WHERE id = NEW.hotel_id
+    AND (plan_tier IS DISTINCT FROM NEW.plan_tier
+      OR max_rooms IS DISTINCT FROM v_max_rooms
+      OR max_cameras IS DISTINCT FROM v_max_cameras);
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_subscription_plan_entitlements ON private.hotel_subscriptions;
+CREATE TRIGGER hotel_subscription_plan_entitlements
+AFTER INSERT OR UPDATE OF plan_tier ON private.hotel_subscriptions
+FOR EACH ROW EXECUTE FUNCTION private.sync_hotel_plan_entitlements();
+
+-- Prevent property owners from writing the entitlement snapshot directly.
+CREATE OR REPLACE FUNCTION private.guard_hotel_plan_fields()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  IF auth.role() = 'authenticated'
+     AND pg_trigger_depth() = 1
+     AND (NEW.plan_tier IS DISTINCT FROM OLD.plan_tier
+       OR NEW.max_rooms IS DISTINCT FROM OLD.max_rooms
+       OR NEW.max_cameras IS DISTINCT FROM OLD.max_cameras) THEN
+    RAISE EXCEPTION 'subscription_entitlements_managed_by_billing'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotels_guard_plan_fields ON public.hotels;
+CREATE TRIGGER hotels_guard_plan_fields
+BEFORE UPDATE OF plan_tier, max_rooms, max_cameras ON public.hotels
+FOR EACH ROW EXECUTE FUNCTION private.guard_hotel_plan_fields();
+
+-- Backfill the property-level limits for all existing subscriptions.
+UPDATE public.hotels h
+SET plan_tier = s.plan_tier,
+    max_rooms = CASE
+      WHEN h.mode = 'fast_food_only' THEN 0
+      WHEN s.plan_tier = 'enterprise' THEN NULL
+      WHEN s.plan_tier = 'pro' THEN 50
+      ELSE 15
+    END,
+    max_cameras = CASE
+      WHEN s.plan_tier = 'enterprise' THEN NULL
+      WHEN s.plan_tier = 'pro' THEN 2
+      ELSE 0
+    END
+FROM private.hotel_subscriptions s
+WHERE s.hotel_id = h.id;
 
 CREATE OR REPLACE FUNCTION private.hotel_plan_tier(p_hotel uuid)
 RETURNS text
@@ -83,6 +185,8 @@ DECLARE
   v_hotel uuid;
   v_mode text;
   v_tier text;
+  v_max_rooms integer;
+  v_max_cameras integer;
   v_limits jsonb;
   v_limit integer;
   v_count bigint;
@@ -97,7 +201,8 @@ BEGIN
     RAISE EXCEPTION 'subscription_property_required' USING ERRCODE = '23502';
   END IF;
 
-  SELECT h.mode INTO v_mode
+  SELECT h.mode, h.plan_tier, h.max_rooms, h.max_cameras
+  INTO v_mode, v_tier, v_max_rooms, v_max_cameras
   FROM public.hotels h
   WHERE h.id = v_hotel
   FOR UPDATE;
@@ -105,14 +210,14 @@ BEGIN
     RAISE EXCEPTION 'hotel_not_found' USING ERRCODE = '23503';
   END IF;
 
-  v_tier := private.hotel_plan_tier(v_hotel);
+  v_tier := coalesce(v_tier, private.hotel_plan_tier(v_hotel));
   v_limits := private.subscription_limits(v_tier);
 
   IF TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'hotel_rooms' THEN
     IF v_mode = 'fast_food_only' THEN
       RAISE EXCEPTION 'rooms_not_available_for_restaurant_property' USING ERRCODE = '23514';
     END IF;
-    v_limit := (v_limits ->> 'rooms')::integer;
+    v_limit := v_max_rooms;
     IF TG_OP = 'UPDATE' AND OLD.hotel_id = NEW.hotel_id THEN v_increment := 0; END IF;
     SELECT count(*) INTO v_count FROM public.hotel_rooms r
       WHERE r.hotel_id = v_hotel AND (TG_OP <> 'UPDATE' OR r.id <> NEW.id);
@@ -133,8 +238,8 @@ BEGIN
     END IF;
 
   ELSIF TG_TABLE_SCHEMA = 'private' AND TG_TABLE_NAME = 'restaurant_cameras' THEN
-    v_limit := (v_limits ->> 'cameras')::integer;
-    IF v_limit = 0 THEN
+    v_limit := v_max_cameras;
+    IF v_limit = 0 AND coalesce(NEW.active,true) THEN
       RAISE EXCEPTION 'subscription_feature_not_included: ai_cctv' USING ERRCODE = '23514';
     END IF;
     IF v_limit IS NOT NULL THEN
@@ -175,12 +280,24 @@ SET search_path = ''
 AS $function$
 DECLARE v_tier text;
 BEGIN
-  IF TG_OP = 'UPDATE' AND NEW.mode IS NOT DISTINCT FROM OLD.mode THEN RETURN NEW; END IF;
-  v_tier := private.hotel_plan_tier(NEW.id);
+  IF NEW.mode IS NOT DISTINCT FROM OLD.mode THEN RETURN NEW; END IF;
+  v_tier := coalesce(NEW.plan_tier, private.hotel_plan_tier(NEW.id));
   IF NEW.mode = 'hotel_and_tables' AND v_tier = 'starter' THEN
     RAISE EXCEPTION 'subscription_property_type_not_included: choose hotel or restaurant, or upgrade to Pro'
       USING ERRCODE = '23514';
   END IF;
+
+  NEW.max_rooms := CASE
+    WHEN NEW.mode = 'fast_food_only' THEN 0
+    WHEN v_tier = 'enterprise' THEN NULL
+    WHEN v_tier = 'pro' THEN 50
+    ELSE 15
+  END;
+  NEW.max_cameras := CASE
+    WHEN v_tier = 'enterprise' THEN NULL
+    WHEN v_tier = 'pro' THEN 2
+    ELSE 0
+  END;
   RETURN NEW;
 END;
 $function$;
