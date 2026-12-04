@@ -232,8 +232,12 @@ test('all inline application JavaScript compiles without syntax errors', () => {
     code.trim()
   );
   assert.ok(executable.length > 0, 'app.html should contain inline application JavaScript');
-  for (const [, attrs, code] of executable) {
-    new vm.Script(code, { filename: 'app.html inline script' });
+  for (const [index, [, attrs, code]] of executable.entries()) {
+    try {
+      new vm.Script(code, { filename: 'app.html inline script ' + (index + 1) });
+    } catch (error) {
+      throw new Error('Inline script ' + (index + 1) + ' (' + attrs.trim() + ') failed syntax validation: ' + error.message);
+    }
   }
 });
 
