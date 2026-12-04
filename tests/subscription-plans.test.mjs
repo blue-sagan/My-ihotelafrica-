@@ -418,5 +418,5 @@ test('public pricing avoids advertising internal reservations or unreleased plan
   assert.match(landing, /RevPAR reporting.*staged/i);
   assert.match(landing, /multiple.account.*reconciliation.*staged/i);
   assert.match(landing, /eTIMS tax integration.*staged/i);
-  assert.match(landing, /room marked Dirty/i);
+  assert.match(landing, /room (?:is )?marked Dirty/i);
 });
