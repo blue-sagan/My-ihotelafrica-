@@ -271,6 +271,47 @@ CREATE TRIGGER restaurant_cameras_subscription_limit
 BEFORE INSERT OR UPDATE OF hotel_id, active ON private.restaurant_cameras
 FOR EACH ROW EXECUTE FUNCTION private.enforce_subscription_resource_limit();
 
+-- Gate automated guest payment intents and task creation at the database boundary.
+CREATE OR REPLACE FUNCTION private.enforce_subscription_payment_feature()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF private.hotel_plan_tier(NEW.hotel_id) = 'starter' THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: automated_payments'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_payment_intents_subscription_gate ON public.hotel_payment_intents;
+CREATE TRIGGER hotel_payment_intents_subscription_gate
+BEFORE INSERT OR UPDATE OF hotel_id, provider, payment_method ON public.hotel_payment_intents
+FOR EACH ROW EXECUTE FUNCTION private.enforce_subscription_payment_feature();
+
+CREATE OR REPLACE FUNCTION private.enforce_subscription_housekeeping_feature()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF private.hotel_plan_tier(NEW.hotel_id) = 'starter' THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: housekeeping_tasks'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS care_tasks_subscription_gate ON private.care_tasks;
+CREATE TRIGGER care_tasks_subscription_gate
+BEFORE INSERT ON private.care_tasks
+FOR EACH ROW EXECUTE FUNCTION private.enforce_subscription_housekeeping_feature();
+
 -- Starter cannot turn a single-property workspace into a combined hotel + restaurant.
 CREATE OR REPLACE FUNCTION private.enforce_property_type_for_plan()
 RETURNS trigger
