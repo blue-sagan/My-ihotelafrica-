@@ -1401,9 +1401,6 @@ BEGIN
     RAISE EXCEPTION 'subscription_feature_not_included: pos'
       USING ERRCODE = '23514';
   END IF;
-  IF v_mode NOT IN ('hotel_and_tables','fast_food_only') THEN
-    RAISE EXCEPTION 'pos_not_enabled_for_property_type' USING ERRCODE = '23514';
-  END IF;
   IF p_settlement_method IS NULL OR p_settlement_method NOT IN ('cash','mpesa','card','room_charge') THEN
     RAISE EXCEPTION 'invalid_pos_settlement_method' USING ERRCODE = '22023';
   END IF;
@@ -2048,3 +2045,45 @@ CREATE POLICY hotel_outlet_stock_levels_manager_select
   ON public.hotel_outlet_stock_levels
   FOR SELECT TO authenticated
   USING (private.can_manage_hotel(hotel_id));
+
+
+-- The legacy order-mode trigger is for guest QR ordering. Pro/Enterprise staff POS
+-- is independent of QR/table-order mode and must also work in hotel-only properties.
+CREATE OR REPLACE FUNCTION private.order_mode_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.source IN ('staff_pos','room_pos') THEN
+    RETURN NEW;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.hotels h
+    WHERE h.id = NEW.hotel_id
+      AND h.mode IN ('hotel_and_tables','fast_food_only')
+  ) THEN
+    RAISE EXCEPTION 'Ordering is not enabled for this hotel';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+-- Authenticated direct table writes must be tenant-member scoped. Guest QR orders
+-- continue through their existing SECURITY DEFINER RPC; service-role webhooks bypass
+-- RLS as before. This closes the legacy broad hotel_live_all cross-tenant policy.
+DROP POLICY IF EXISTS hotel_orders_authenticated_member_gate
+  ON public.hotel_orders;
+CREATE POLICY hotel_orders_authenticated_member_gate
+  ON public.hotel_orders
+  AS RESTRICTIVE
+  FOR ALL TO authenticated
+  USING (
+    private.can_access_hotel(hotel_id)
+    AND (private.hotel_is_live(hotel_id) OR private.billing_owner_read(hotel_id))
+  )
+  WITH CHECK (
+    private.can_access_hotel(hotel_id)
+    AND private.hotel_is_live(hotel_id)
+  );
