@@ -280,9 +280,12 @@ SET search_path = ''
 AS $function$
 DECLARE v_tier text;
 BEGIN
-  IF NEW.mode IS NOT DISTINCT FROM OLD.mode THEN RETURN NEW; END IF;
-  v_tier := coalesce(NEW.plan_tier, private.hotel_plan_tier(NEW.id));
-  IF NEW.mode = 'hotel_and_tables' AND v_tier = 'starter' THEN
+  IF TG_OP = 'UPDATE' AND NEW.mode IS NOT DISTINCT FROM OLD.mode THEN RETURN NEW; END IF;
+  v_tier := CASE WHEN TG_OP = 'INSERT'
+    THEN coalesce(NEW.plan_tier, 'starter')
+    ELSE coalesce(NEW.plan_tier, private.hotel_plan_tier(NEW.id))
+  END;
+  IF TG_OP = 'UPDATE' AND NEW.mode = 'hotel_and_tables' AND v_tier = 'starter' THEN
     RAISE EXCEPTION 'subscription_property_type_not_included: choose hotel or restaurant, or upgrade to Pro'
       USING ERRCODE = '23514';
   END IF;
@@ -301,6 +304,11 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+DROP TRIGGER IF EXISTS hotels_initialize_plan_limits ON public.hotels;
+CREATE TRIGGER hotels_initialize_plan_limits
+BEFORE INSERT ON public.hotels
+FOR EACH ROW EXECUTE FUNCTION private.enforce_property_type_for_plan();
 
 DROP TRIGGER IF EXISTS hotels_subscription_property_type ON public.hotels;
 CREATE TRIGGER hotels_subscription_property_type
