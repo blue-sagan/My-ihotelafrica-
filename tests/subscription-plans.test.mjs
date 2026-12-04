@@ -246,3 +246,10 @@ test('Starter cannot enable automated payment settings and guest QR menus hide p
   assert.match(guestMenu, /private\.hotel_plan_tier\(h\.id\) IN \('pro','enterprise'\)/);
   assert.match(guestMenu, /ELSE '\[\]'::jsonb/);
 });
+
+
+test('hotel Admin staff retain management and POS access consistently', () => {
+  assert.match(enterpriseUi, /manager=owner\|\|role==='Admin'\|\|role==='Manager'/);
+  assert.match(enterpriseUi, /posAllowed=manager\|\|role==='Waiter'/);
+  assert.match(migration, /s\.role IN \('Admin','Manager','Waiter'\)/);
+});
