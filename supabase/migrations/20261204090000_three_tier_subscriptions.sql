@@ -1373,7 +1373,7 @@ BEGIN
   SELECT EXISTS (
     SELECT 1 FROM public.hotel_staff s
     WHERE s.hotel_id = p_hotel AND s.auth_user_id = auth.uid()
-      AND s.active AND s.role IN ('Manager','Waiter','Reception')
+      AND s.active AND s.role IN ('Manager','Waiter')
   ) INTO v_is_staff;
   IF NOT coalesce(v_is_owner,false) AND NOT v_is_staff THEN
     RAISE EXCEPTION 'pos_role_not_authorized' USING ERRCODE = '42501';
