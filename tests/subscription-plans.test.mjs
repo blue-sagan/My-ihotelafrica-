@@ -285,7 +285,7 @@ test('room-charge and outlet stock balances are restricted to management roles',
 
 test('robots.txt allows public pages and advertises the canonical sitemap', () => {
   const robots = readFileSync(new URL('../robots.txt', import.meta.url), 'utf8');
-  assert.match(robots, /User-agent: \*/);
-  assert.match(robots, /Allow: \/);
-  assert.match(robots, /Sitemap: https:\/\/ihotel\.melyqratech\.site\/sitemap\.xml/);
+  assert.ok(robots.includes('User-agent: *'));
+  assert.ok(robots.includes('Allow: /'));
+  assert.ok(robots.includes('Sitemap: https://ihotel.melyqratech.site/sitemap.xml'));
 });
