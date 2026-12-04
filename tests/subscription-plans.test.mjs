@@ -211,3 +211,11 @@ test('Enterprise operational exports are date-bounded and server-side plan gated
   assert.match(app, /db\.rpc\('enterprise_order_export'/);
   assert.match(app, /not a tax invoice or eTIMS submission/i);
 });
+
+
+test('super-admin manual trials default new subscriptions to Pro and preserve existing tiers', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.super_admin_start_trial\([\s\S]*?2000, 'pro'/);
+  assert.match(migration, /ON CONFLICT \(hotel_id\) DO UPDATE\s+SET status = 'trial'/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.super_admin_start_billing\([\s\S]*?plan_tier, next_due_at/);
+  assert.match(migration, /WHEN v_h\.mode = 'hotel_and_tables' THEN 'pro'/);
+});
