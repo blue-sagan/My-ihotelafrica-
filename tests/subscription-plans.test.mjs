@@ -266,3 +266,12 @@ test('Pro and Enterprise M-Pesa audit reports are owner/manager scoped, bounded,
   assert.match(migration, /LIMIT 1000/);
   assert.match(migration, /maximum 366 days/);
 });
+
+
+test('Pro and Enterprise reports expose a date-filtered, masked M-Pesa audit CSV', () => {
+  assert.match(app, /M-Pesa collection audit/);
+  assert.match(app, /hotel_mpesa_audit_report/);
+  assert.match(app, /phone_masked/);
+  assert.match(app, /Download audit CSV/);
+  assert.match(app, /not a bank settlement reconciliation/);
+});
