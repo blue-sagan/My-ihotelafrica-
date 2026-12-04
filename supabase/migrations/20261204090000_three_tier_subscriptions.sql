@@ -1295,6 +1295,20 @@ BEGIN
   IF NOT FOUND OR v_sub.status NOT IN ('trial','active') THEN
     RAISE EXCEPTION 'subscription_not_changeable' USING ERRCODE = '55000';
   END IF;
+
+  -- Keeping the current tier is a no-op. In particular, do not normalize a
+  -- grandfathered customer's legacy invoice amount when the owner re-saves it.
+  IF p_plan_tier = v_sub.plan_tier THEN
+    RETURN jsonb_build_object(
+      'hotel_id', p_hotel,
+      'plan_tier', v_sub.plan_tier,
+      'amount_kes', v_sub.amount_kes,
+      'trial_ends_at', v_sub.trial_ends_at,
+      'effective_at', now(),
+      'unchanged', true
+    );
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM private.billing_invoices i
     WHERE i.hotel_id = p_hotel AND i.status = 'due'
