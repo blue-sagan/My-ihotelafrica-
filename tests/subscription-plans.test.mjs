@@ -13,6 +13,7 @@ const inventory = readFileSync(new URL('../inventory-management.html', import.me
 const enterpriseUi = readFileSync(new URL('../hotel-enterprise.js', import.meta.url), 'utf8');
 const careUi = readFileSync(new URL('../care-panel.js', import.meta.url), 'utf8');
 const floorUi = readFileSync(new URL('../floor-plan.js', import.meta.url), 'utf8');
+const paymentsUi = readFileSync(new URL('../hotel-payments.js', import.meta.url), 'utf8');
 
 test('publishes the three monthly plans at the agreed KES prices', () => {
   assert.deepEqual(Object.values(plans).map(p => p.priceKes), [1200, 2000, 2700]);
@@ -317,4 +318,28 @@ test('manual payment receipts are append-only, role-scoped, and tied to the hote
   assert.match(migration, /pending_automated_payment_must_resolve_first/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_manual_payment_options\(/);
   assert.match(migration, /IHM-/);
+});
+
+
+test('manual payment receipts are wired into the authenticated workspace for authorized roles', () => {
+  assert.ok(app.includes('<script src="hotel-payments.js"></script>'));
+  assert.match(app, /\['Admin','Manager','Reception'\]\.includes\(role\)/);
+  assert.match(app, /window\.iHotelPayments\.render\('manual-payments-mount'/);
+  assert.match(paymentsUi, /hotel_manual_payment_options/);
+  assert.match(paymentsUi, /record_hotel_manual_payment/);
+  assert.match(paymentsUi, /Print receipt/);
+});
+
+test('manual M-Pesa receipts are clearly distinguished from automated payment verification', () => {
+  assert.match(paymentsUi, /does not send an STK Push or verify a transaction automatically/);
+  assert.match(paymentsUi, /not an automated M-Pesa confirmation/);
+  assert.match(paymentsUi, /room-only receipt is not a guest folio/);
+});
+
+test('manual receipts expose only role-scoped, append-only receipt records', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_manual_payment_records/);
+  assert.match(migration, /hotel_manual_payment_receipt_append_only/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.record_hotel_manual_payment/);
+  assert.match(migration, /private\.can_record_manual_payment\(p_hotel\)/);
+  assert.match(migration, /pending_automated_payment_must_resolve_first/);
 });
