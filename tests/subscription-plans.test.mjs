@@ -404,4 +404,5 @@ test('Pro and Enterprise room turnover automatically opens an audited cleaning t
   assert.match(turnover, /private\.hotel_plan_tier\(NEW\.hotel_id\) <> 'enterprise'/);
   assert.match(turnover, /private\.care_tasks/);
   assert.match(turnover, /private\.care_task_events/);
+  assert.match(turnover, /EXCEPTION WHEN OTHERS THEN/);
 });
