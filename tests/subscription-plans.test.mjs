@@ -392,3 +392,16 @@ test('Pro and Enterprise staff shifts are self-punched and management-reportable
   assert.match(shiftsUi, /not a payroll calculation/);
   assert.match(housekeeperUi, /window\.iHotelShifts\.render\('my-staff-shift'/);
 });
+
+
+test('Pro and Enterprise room turnover automatically opens an audited cleaning task and notifies housekeeping', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION private\.create_room_turnover_task\(/);
+  assert.match(migration, /hotel_room_turnover_task_after_status/);
+  assert.match(migration, /private\.push_notification\(/);
+  const turnover = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION private.create_room_turnover_task('));
+  assert.match(turnover, /NEW\.status IS DISTINCT FROM 'Dirty'/);
+  assert.match(turnover, /private\.hotel_plan_tier\(NEW\.hotel_id\)/);
+  assert.match(turnover, /IN \('pro','enterprise'\)/);
+  assert.match(turnover, /private\.care_tasks/);
+  assert.match(turnover, /private\.care_task_events/);
+});
