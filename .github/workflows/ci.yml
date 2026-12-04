@@ -27,3 +27,6 @@ jobs:
 
       - name: Validate Cloudflare Worker syntax
         run: node --check seo-worker.js && node --check seo-worker-core.js && node --check chat-room.js
+
+      - name: Validate Wrangler bundle without deploying
+        run: npx --yes wrangler@4.148.0 deploy --dry-run --config wrangler.jsonc
