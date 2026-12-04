@@ -1571,8 +1571,7 @@ GRANT EXECUTE ON FUNCTION public.create_pos_order(uuid,uuid,jsonb,text,uuid) TO 
 
 -- Keep the no-argument RPC compatible while allowing the owner to load billing
 -- for the property currently selected in the multi-property workspace picker.
-DROP FUNCTION IF EXISTS public.billing_my_status();
-CREATE FUNCTION public.billing_my_status(p_hotel uuid DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.billing_my_status(p_hotel uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -1594,7 +1593,7 @@ BEGIN
   SELECT * INTO v_h
   FROM public.hotels h
   WHERE h.owner_id = auth.uid()
-    AND (p_hotel IS NULL OR h.id = p_hotel)
+    AND h.id = p_hotel
   ORDER BY h.created_at, h.id
   LIMIT 1;
   IF NOT FOUND THEN
