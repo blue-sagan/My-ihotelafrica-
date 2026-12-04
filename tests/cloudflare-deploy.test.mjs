@@ -43,5 +43,5 @@ test('GitHub deployment runs tests before deploying with protected secrets', () 
 test('public software schema advertises the published Kenyan monthly subscription price', () => {
   assert.match(worker, /priceCurrency/);
   assert.match(worker, /1200/);
-  assert.match(worker, /schema\\.org\\/InStock/);
+  assert.match(worker, /schema\.org\/InStock/);
 });
