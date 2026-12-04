@@ -297,3 +297,10 @@ test('Pro POS is available for hotel-only properties without enabling guest QR o
   assert.doesNotMatch(pos, /pos_not_enabled_for_property_type/);
   assert.match(migration, /hotel_orders_authenticated_member_gate[\s\S]*?AS RESTRICTIVE[\s\S]*?private\.can_access_hotel\(hotel_id\)/);
 });
+
+
+test('room-charge ledger is append-only at the database trigger layer', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION private\.prevent_room_charge_entry_mutation/);
+  assert.match(migration, /hotel_room_charge_entry_append_only/);
+  assert.match(migration, /room_charge_ledger_is_append_only/);
+});
