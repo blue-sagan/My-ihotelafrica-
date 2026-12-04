@@ -1,5 +1,5 @@
 -- Three-tier subscription catalogue and transaction-safe resource limits.
--- Existing subscription amounts and invoice history are deliberately preserved.
+-- Existing subscription amounts and invoice history are deliberately preserved; existing combined-property customers are grandfathered at their legacy billed rate while receiving Pro entitlements.
 ALTER TABLE private.hotel_subscriptions
   ADD COLUMN IF NOT EXISTS plan_tier text;
 
