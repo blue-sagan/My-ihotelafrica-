@@ -785,10 +785,11 @@ ALTER TABLE public.hotel_orders
       (source = 'table_qr' AND table_id IS NOT NULL AND room_id IS NULL
         AND settlement_method = 'guest_payment'
         AND room_charge_status = 'not_applicable')
-      OR (source = 'staff_pos' AND room_id IS NULL
-        AND settlement_method <> 'room_charge')
+      OR (source = 'staff_pos' AND table_id IS NULL AND room_id IS NULL
+        AND settlement_method <> 'room_charge'
+        AND room_charge_status = 'not_applicable')
       OR (source = 'room_pos' AND table_id IS NULL AND room_id IS NOT NULL
-        AND settlement_method = 'room_charge')
+        AND settlement_method = 'room_charge' AND room_charge_status = 'posted')
     );
 
 CREATE INDEX IF NOT EXISTS hotel_orders_outlet_created_idx
@@ -897,7 +898,8 @@ BEGIN
        OR NEW.items IS DISTINCT FROM OLD.items
        OR NEW.total IS DISTINCT FROM OLD.total
        OR NEW.source IS DISTINCT FROM OLD.source
-       OR NEW.settlement_method IS DISTINCT FROM OLD.settlement_method) THEN
+       OR NEW.settlement_method IS DISTINCT FROM OLD.settlement_method
+       OR NEW.room_charge_status IS DISTINCT FROM OLD.room_charge_status) THEN
     RAISE EXCEPTION 'room_charge_order_is_immutable'
       USING ERRCODE = '23514';
   END IF;
