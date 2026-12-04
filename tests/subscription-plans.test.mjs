@@ -217,7 +217,9 @@ test('Enterprise operational exports are date-bounded and server-side plan gated
 
 
 test('super-admin manual trials default new subscriptions to Pro and preserve existing tiers', () => {
-  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.super_admin_start_trial\([\s\S]*?2000, 'pro'/);
+  const adminTrial = migration.slice(migration.lastIndexOf('CREATE OR REPLACE FUNCTION public.super_admin_start_trial('));
+  assert.match(adminTrial, /v_plan_tier := coalesce\(v_plan_tier, 'pro'\)/);
+  assert.match(adminTrial, /v_amount := coalesce\(v_amount, 2000\)/);
   assert.match(migration, /ON CONFLICT \(hotel_id\) DO UPDATE\s+SET status = 'trial'/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.super_admin_start_billing\([\s\S]*?plan_tier, next_due_at/);
   assert.match(migration, /WHEN v_h\.mode = 'hotel_and_tables' THEN 'pro'/);
