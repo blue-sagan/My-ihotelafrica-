@@ -140,3 +140,35 @@ test('outlet-level inventory supports audited, property-scoped stock balances', 
   assert.match(migration, /hotel_outlet_stock_levels_member_select/);
   assert.match(migration, /hotel_outlet_stock_movement_audit/);
 });
+
+
+test('plan changes are owner-authorized, priced correctly and invoice-safe', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.billing_change_plan\(/);
+  assert.match(migration, /subscription_open_invoice_must_be_paid_before_plan_change/);
+  assert.match(migration, /plan_tier = p_plan_tier/);
+  assert.match(migration, /amount_kes = v_amount/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.billing_change_plan\(uuid,text\) TO authenticated/);
+});
+
+test('billing status can be queried per owned property for multi-property accounts', () => {
+  assert.match(migration, /billing_my_status\(p_hotel uuid DEFAULT NULL\)/);
+  assert.match(migration, /not_authorized/);
+  assert.match(migration, /WHERE h\.owner_id = auth\.uid\(\)/);
+  assert.match(migration, /'properties', v_properties/);
+});
+
+test('POS orders validate staff role, menu prices, active outlet and occupied rooms server-side', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.create_pos_order\(/);
+  assert.match(migration, /pos_role_not_authorized/);
+  assert.match(migration, /pos_menu_item_unavailable_or_not_found/);
+  assert.match(migration, /room_charge_requires_an_occupied_room/);
+  assert.match(migration, /hotel_room_charge_entries/);
+  assert.match(migration, /payment_status\)\s*\n\s*VALUES[\s\S]*?'unpaid'/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.create_pos_order\(uuid,uuid,jsonb,text,uuid\) TO authenticated/);
+});
+
+test('Pro trial outlet creation follows property entitlement synchronization', () => {
+  assert.match(migration, /hotel_default_outlet_after_entitlement/);
+  assert.match(migration, /AFTER UPDATE OF plan_tier ON public\.hotels/);
+  assert.doesNotMatch(migration, /hotel_subscription_default_outlet\s+AFTER/);
+});
