@@ -1661,3 +1661,77 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.billing_my_status(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.billing_my_status(uuid) TO authenticated;
+
+
+-- Enterprise-only server-side operational export. Tax fields are intentionally omitted:
+-- this export is not an eTIMS invoice or tax filing and requires separate tax configuration.
+CREATE OR REPLACE FUNCTION public.enterprise_order_export(
+  p_hotel uuid,
+  p_from timestamptz,
+  p_to timestamptz
+)
+RETURNS TABLE (
+  order_id uuid,
+  created_at timestamptz,
+  source text,
+  outlet_name text,
+  room_or_table text,
+  order_status text,
+  payment_status text,
+  settlement_method text,
+  room_charge_status text,
+  amount_kes numeric,
+  payment_reference text,
+  paid_at timestamptz,
+  items jsonb
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR NOT private.can_manage_hotel(p_hotel) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF private.hotel_plan_tier(p_hotel) <> 'enterprise' THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: enterprise_exports'
+      USING ERRCODE = '23514';
+  END IF;
+  IF p_from IS NULL OR p_to IS NULL OR p_to <= p_from
+     OR p_to > p_from + interval '366 days' THEN
+    RAISE EXCEPTION 'invalid_export_date_range: maximum 366 days'
+      USING ERRCODE = '22023';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    o.id,
+    o.created_at,
+    coalesce(o.source, 'table_qr'),
+    coalesce(outlet.name, ''),
+    CASE
+      WHEN o.source = 'room_pos' THEN 'Room ' || coalesce(o.table_code, '')
+      WHEN o.source = 'staff_pos' THEN 'Staff POS'
+      ELSE 'Table ' || coalesce(o.table_code, '')
+    END,
+    o.status,
+    o.payment_status,
+    o.settlement_method,
+    o.room_charge_status,
+    o.total,
+    o.payment_reference,
+    o.paid_at,
+    o.items
+  FROM public.hotel_orders o
+  LEFT JOIN public.hotel_outlets outlet ON outlet.id = o.outlet_id
+  WHERE o.hotel_id = p_hotel
+    AND o.created_at >= p_from
+    AND o.created_at < p_to
+  ORDER BY o.created_at
+  LIMIT 5000;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.enterprise_order_export(uuid,timestamptz,timestamptz)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.enterprise_order_export(uuid,timestamptz,timestamptz)
+  TO authenticated;
