@@ -234,3 +234,11 @@ test('all inline application JavaScript compiles without syntax errors', () => {
     new vm.Script(code, { filename: 'app.html inline script' });
   }
 });
+
+
+test('resaving a grandfathered plan does not rewrite its legacy billed amount', () => {
+  const fn = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.billing_change_plan('));
+  assert.match(fn, /p_plan_tier = v_sub\.plan_tier/);
+  assert.match(fn, /'amount_kes', v_sub\.amount_kes/);
+  assert.match(fn, /'unchanged', true/);
+});
