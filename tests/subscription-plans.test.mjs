@@ -350,3 +350,14 @@ test('manual payment options exclude cancelled, paid, and refunded orders', () =
   assert.match(options, /o\.status <> 'Cancelled'/);
   assert.match(options, /o\.payment_status NOT IN \('paid','refunded'\)/);
 });
+
+
+test('daily occupancy and cash summaries are property-scoped and separate manual from provider-verified payments', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_daily_cash_summary\(/);
+  assert.match(migration, /private\.can_record_manual_payment\(p_hotel\)/);
+  assert.match(migration, /AT TIME ZONE 'Africa\/Nairobi'/);
+  assert.match(migration, /manual_receipts_count/);
+  assert.match(migration, /provider_verified_total_kes/);
+  assert.match(app, /hotel_daily_cash_summary/);
+  assert.match(app, /Staff-entered manual receipts are shown separately/);
+});
