@@ -1735,3 +1735,106 @@ REVOKE ALL ON FUNCTION public.enterprise_order_export(uuid,timestamptz,timestamp
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.enterprise_order_export(uuid,timestamptz,timestamptz)
   TO authenticated;
+
+
+-- Keep super-admin billing tools aligned with the tier model. New manual trials also
+-- start as Pro; existing subscriptions retain their current tier when re-trialed.
+CREATE OR REPLACE FUNCTION public.super_admin_start_billing(
+  p_hotel uuid,
+  p_amount numeric,
+  p_first_due timestamptz,
+  p_reason text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_h public.hotels%rowtype;
+  v_tier text;
+BEGIN
+  PERFORM private.require_super_admin(p_reason, 15);
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount > 1000000 THEN
+    RAISE EXCEPTION 'invalid_amount' USING ERRCODE = '22023';
+  END IF;
+  IF p_first_due IS NULL THEN
+    RAISE EXCEPTION 'invalid_date' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO v_h FROM public.hotels WHERE id = p_hotel;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'hotel_not_found' USING ERRCODE = 'P0002';
+  END IF;
+  v_tier := CASE
+    WHEN v_h.mode = 'hotel_and_tables' THEN 'pro'
+    WHEN p_amount >= 2700 THEN 'enterprise'
+    WHEN p_amount >= 2000 THEN 'pro'
+    ELSE 'starter'
+  END;
+
+  INSERT INTO private.hotel_subscriptions
+    (hotel_id, status, amount_kes, plan_tier, next_due_at, started_at, note)
+  VALUES
+    (p_hotel, 'active', p_amount, v_tier, p_first_due, now(), 'Started by super admin')
+  ON CONFLICT (hotel_id) DO UPDATE
+    SET status = 'active',
+        amount_kes = excluded.amount_kes,
+        next_due_at = excluded.next_due_at,
+        updated_at = now();
+
+  PERFORM private.super_admin_log('start_billing', 'hotel', p_hotel::text, p_reason,
+    jsonb_build_object('name', v_h.name, 'amount_kes', p_amount, 'first_due', p_first_due));
+  INSERT INTO private.billing_events (hotel_id, event, detail, actor_id)
+  VALUES (p_hotel, 'billing_started',
+    jsonb_build_object('amount_kes', p_amount, 'first_due', p_first_due), auth.uid());
+  RETURN jsonb_build_object('ok', true, 'hotel', v_h.name,
+    'amount_kes', p_amount, 'first_due', p_first_due, 'plan_tier', v_tier);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.super_admin_start_trial(
+  p_hotel uuid,
+  p_days integer,
+  p_reason text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_h public.hotels%rowtype;
+  v_days integer;
+BEGIN
+  PERFORM private.require_super_admin(p_reason, 15);
+  v_days := least(greatest(coalesce(p_days,7),1),90);
+  SELECT * INTO v_h FROM public.hotels WHERE id = p_hotel;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'hotel_not_found' USING ERRCODE = 'P0002';
+  END IF;
+
+  INSERT INTO private.hotel_subscriptions
+    (hotel_id, status, amount_kes, plan_tier, next_due_at, trial_ends_at, started_at, note)
+  VALUES
+    (p_hotel, 'trial', 2000, 'pro',
+     now() + make_interval(days => v_days),
+     now() + make_interval(days => v_days),
+     now(), 'Pro trial granted by super admin')
+  ON CONFLICT (hotel_id) DO UPDATE
+    SET status = 'trial',
+        trial_ends_at = now() + make_interval(days => v_days),
+        next_due_at = now() + make_interval(days => v_days),
+        blocked_at = null,
+        updated_at = now();
+
+  UPDATE public.hotels
+  SET billing_blocked_at = null, billing_blocked_reason = null
+  WHERE id = p_hotel;
+  PERFORM private.super_admin_log('start_trial', 'hotel', p_hotel::text, p_reason,
+    jsonb_build_object('name', v_h.name, 'days', v_days));
+  INSERT INTO private.billing_events (hotel_id, event, detail, actor_id)
+  VALUES (p_hotel, 'trial_started', jsonb_build_object('days', v_days), auth.uid());
+  RETURN jsonb_build_object('ok', true, 'hotel', v_h.name, 'days', v_days,
+    'trial_ends_at', now() + make_interval(days => v_days), 'plan_tier', 'pro');
+END;
+$function$;
