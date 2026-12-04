@@ -24,8 +24,8 @@ COMMENT ON COLUMN private.hotel_subscriptions.plan_tier IS
 
 ALTER TABLE public.hotels
   ADD COLUMN IF NOT EXISTS plan_tier text NOT NULL DEFAULT 'starter',
-  ADD COLUMN IF NOT EXISTS max_rooms integer NOT NULL DEFAULT 15,
-  ADD COLUMN IF NOT EXISTS max_cameras integer NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS max_rooms integer DEFAULT 15,
+  ADD COLUMN IF NOT EXISTS max_cameras integer DEFAULT 0;
 
 ALTER TABLE public.hotels
   ADD CONSTRAINT hotels_plan_tier_check
