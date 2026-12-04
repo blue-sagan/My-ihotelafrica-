@@ -1603,6 +1603,8 @@ BEGIN
     );
   END IF;
 
+  SELECT * INTO st FROM private.billing_settings WHERE id = 1;
+
   SELECT coalesce(jsonb_agg(jsonb_build_object(
     'id', h.id,
     'name', h.name,
@@ -1618,8 +1620,6 @@ BEGIN
   FROM public.hotels h
   LEFT JOIN private.hotel_subscriptions s ON s.hotel_id = h.id
   WHERE h.owner_id = auth.uid();
-
-  SELECT * INTO st FROM private.billing_settings WHERE id = 1;
   SELECT * INTO v_sub FROM private.hotel_subscriptions
   WHERE hotel_id = v_h.id;
   v_tier := coalesce(v_sub.plan_tier, v_h.plan_tier, 'starter');
