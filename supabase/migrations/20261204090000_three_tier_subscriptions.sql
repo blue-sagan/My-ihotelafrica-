@@ -1939,3 +1939,95 @@ AS $function$
     AND h.suspended_at IS NULL
     AND h.billing_blocked_at IS NULL;
 $function$;
+
+
+-- Pro / Enterprise M-Pesa audit report. Only provider-verified succeeded intents
+-- contribute to collected totals. This is not a bank settlement reconciliation.
+CREATE OR REPLACE FUNCTION public.hotel_mpesa_audit_report(
+  p_hotel uuid,
+  p_from timestamptz,
+  p_to timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_total bigint;
+  v_succeeded bigint;
+  v_failed bigint;
+  v_pending bigint;
+  v_collected numeric(14,2);
+  v_rows jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR NOT private.can_manage_hotel(p_hotel) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF private.hotel_plan_tier(p_hotel) NOT IN ('pro','enterprise') THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: mpesa_audit'
+      USING ERRCODE = '23514';
+  END IF;
+  IF p_from IS NULL OR p_to IS NULL OR p_to <= p_from
+     OR p_to > p_from + interval '366 days' THEN
+    RAISE EXCEPTION 'invalid_audit_date_range: maximum 366 days'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT
+    count(*),
+    count(*) FILTER (WHERE i.status = 'succeeded'),
+    count(*) FILTER (WHERE i.status IN ('failed','cancelled')),
+    count(*) FILTER (WHERE i.status IN ('created','pending')),
+    coalesce(sum(i.amount) FILTER (WHERE i.status = 'succeeded'), 0)
+  INTO v_total, v_succeeded, v_failed, v_pending, v_collected
+  FROM public.hotel_payment_intents i
+  WHERE i.hotel_id = p_hotel
+    AND i.payment_method = 'mpesa'
+    AND i.provider = 'daraja'
+    AND i.created_at >= p_from
+    AND i.created_at < p_to;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', x.id,
+    'created_at', x.created_at,
+    'status', x.status,
+    'amount_kes', x.amount,
+    'account_type', x.mpesa_account_type,
+    'receipt', x.provider_reference,
+    'merchant_reference', x.merchant_reference,
+    'phone_masked', x.phone_masked
+  ) ORDER BY x.created_at DESC), '[]'::jsonb)
+  INTO v_rows
+  FROM (
+    SELECT
+      i.id, i.created_at, i.status, i.amount,
+      i.mpesa_account_type, i.provider_reference,
+      i.merchant_reference,
+      CASE WHEN i.phone_number IS NULL THEN NULL
+        ELSE '••••••' || right(i.phone_number, 3) END AS phone_masked
+    FROM public.hotel_payment_intents i
+    WHERE i.hotel_id = p_hotel
+      AND i.payment_method = 'mpesa'
+      AND i.provider = 'daraja'
+      AND i.created_at >= p_from
+      AND i.created_at < p_to
+    ORDER BY i.created_at DESC
+    LIMIT 1000
+  ) x;
+
+  RETURN jsonb_build_object(
+    'total_attempts', v_total,
+    'succeeded', v_succeeded,
+    'failed', v_failed,
+    'pending', v_pending,
+    'collected_kes', v_collected,
+    'truncated', v_total > 1000,
+    'transactions', v_rows
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hotel_mpesa_audit_report(uuid,timestamptz,timestamptz)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hotel_mpesa_audit_report(uuid,timestamptz,timestamptz)
+  TO authenticated;
