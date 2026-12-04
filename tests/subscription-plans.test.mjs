@@ -14,6 +14,7 @@ const enterpriseUi = readFileSync(new URL('../hotel-enterprise.js', import.meta.
 const careUi = readFileSync(new URL('../care-panel.js', import.meta.url), 'utf8');
 const floorUi = readFileSync(new URL('../floor-plan.js', import.meta.url), 'utf8');
 const paymentsUi = readFileSync(new URL('../hotel-payments.js', import.meta.url), 'utf8');
+const shiftsUi = readFileSync(new URL('../hotel-shifts.js', import.meta.url), 'utf8');
 
 test('publishes the three monthly plans at the agreed KES prices', () => {
   assert.deepEqual(Object.values(plans).map(p => p.priceKes), [1200, 2000, 2700]);
@@ -371,4 +372,21 @@ test('manual super-admin retrials keep the existing tier and legacy amount when 
   assert.match(adminTrial, /v_plan_tier := coalesce\(v_plan_tier, 'pro'\)/);
   assert.match(adminTrial, /v_amount := coalesce\(v_amount, 2000\)/);
   assert.match(adminTrial, /'amount_kes', v_amount/);
+});
+
+
+test('Pro and Enterprise staff shifts are self-punched and management-reportable', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_staff_shifts/);
+  assert.match(migration, /hotel_staff_shift_one_open_per_staff/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_staff_shift_status/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_staff_shift_punch/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_staff_shift_report/);
+  assert.match(migration, /subscription_feature_not_included: staff_shifts/);
+  assert.match(migration, /maximum 31 days/);
+  assert.ok(app.includes('<script src="hotel-shifts.js"></script>'));
+  assert.match(app, /window\.iHotelShifts\.render\('staff-shifts-mount'/);
+  assert.match(shiftsUi, /hotel_staff_shift_status/);
+  assert.match(shiftsUi, /hotel_staff_shift_punch/);
+  assert.match(shiftsUi, /hotel_staff_shift_report/);
+  assert.match(shiftsUi, /not a payroll calculation/);
 });
