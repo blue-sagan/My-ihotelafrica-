@@ -6,8 +6,9 @@
 - Starter: KES 1,200/month; one hotel or restaurant; hotel limit 15 rooms and 5 staff.
 - Pro / Growth: KES 2,000/month; 50 rooms, 10 staff, one POS outlet and up to two AI CCTV feeds.
 - Enterprise / Plus: KES 2,700/month; unlimited rooms and staff, multiple branches and outlets, centralized rates and expanded reporting.
-- New properties are intended to receive a 7-day Pro trial.
-- Advanced plan modules are rolling out in stages; confirm availability with support before purchasing.
+- New properties are intended to receive a 7-day Pro trial after the subscription release is deployed.
+- Room reservations are currently handled outside iHotel; there is no internal group-booking workflow.
+- Advanced plan modules are rolling out in stages. Guest folios, RevPAR, multiple same-type Till/Paybill routing, settlement reconciliation and eTIMS integration are not currently available; confirm module availability with support before purchasing.
 
 ## Product
 - [Hotel operations](https://ihotel.melyqratech.site/hotel-operations): rooms, roles and operational records. Room reservations are currently handled outside iHotel.
