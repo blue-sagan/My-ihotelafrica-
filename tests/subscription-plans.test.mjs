@@ -406,3 +406,16 @@ test('Pro and Enterprise room turnover automatically opens an audited cleaning t
   assert.match(turnover, /private\.care_task_events/);
   assert.match(turnover, /EXCEPTION WHEN OTHERS THEN/);
 });
+
+
+test('public pricing avoids advertising internal reservations or unreleased plan integrations as live', () => {
+  for (const page of [landing, hotelOps, restaurantOps, inventory, readFileSync(new URL('../about.html', import.meta.url), 'utf8'), readFileSync(new URL('../knowledge-base.html', import.meta.url), 'utf8')]) {
+    assert.doesNotMatch(page, /group bookings/i);
+    assert.match(page, /room reservations (?:are currently handled|remain) outside iHotel/i);
+  }
+  assert.match(landing, /room-charge ledger.*guest folio.*staged/i);
+  assert.match(landing, /RevPAR reporting.*staged/i);
+  assert.match(landing, /multiple accounts.*reconciliation.*staged/i);
+  assert.match(landing, /eTIMS tax integration.*staged/i);
+  assert.match(landing, /room marked Dirty/i);
+});
