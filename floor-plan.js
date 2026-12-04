@@ -230,6 +230,10 @@ async function bindFloorSettings(hostId) {
   const setError = (id, msg) => { const el = document.getElementById(id); if (el) el.textContent = msg || ''; };
   const alive = () => FLOOR.hotelId === hotelId && document.getElementById(hostId || 'floor-settings') === host;
 
+  if (!['pro', 'enterprise'].includes(hotel?.plan_tier)) {
+    host.innerHTML = '<div class="floor-setup"><h2>Table monitoring</h2><p class="notice">Self-service AI CCTV and camera-based table monitoring are included in Pro / Growth (up to 2 active feeds) and Enterprise / Plus (unlimited feeds). Starter includes manual table and room status updates without AI CCTV.</p></div>';
+    return;
+  }
   const cameras = await db.rpc('floor_camera_list', { p_hotel: hotelId });
   if (!alive()) return;
   if (cameras.error) {
