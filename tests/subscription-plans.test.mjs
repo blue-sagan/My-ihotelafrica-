@@ -237,3 +237,12 @@ test('Starter UI keeps basic housekeeping but hides task creation and AI CCTV co
   assert.match(floorUi, /!\['pro', 'enterprise'\]\.includes\(hotel\?\.plan_tier\)/);
   assert.match(floorUi, /up to 2 active feeds/);
 });
+
+
+test('Starter cannot enable automated payment settings and guest QR menus hide payment options', () => {
+  assert.match(migration, /hotel_payment_settings_subscription_gate/);
+  assert.match(migration, /subscription_feature_not_included: automated_payments/);
+  const guestMenu = migration.slice(migration.lastIndexOf('CREATE OR REPLACE FUNCTION public.guest_table_menu('));
+  assert.match(guestMenu, /private\.hotel_plan_tier\(h\.id\) IN \('pro','enterprise'\)/);
+  assert.match(guestMenu, /ELSE '\[\]'::jsonb/);
+});
