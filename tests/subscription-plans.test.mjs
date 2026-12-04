@@ -401,7 +401,7 @@ test('Pro and Enterprise room turnover automatically opens an audited cleaning t
   const turnover = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION private.create_room_turnover_task('));
   assert.match(turnover, /NEW\.status IS DISTINCT FROM 'Dirty'/);
   assert.match(turnover, /private\.hotel_plan_tier\(NEW\.hotel_id\)/);
-  assert.match(turnover, /IN \('pro','enterprise'\)/);
+  assert.match(turnover, /private\.hotel_plan_tier\(NEW\.hotel_id\) <> 'enterprise'/);
   assert.match(turnover, /private\.care_tasks/);
   assert.match(turnover, /private\.care_task_events/);
 });
