@@ -7,7 +7,7 @@
 - Pro / Growth: KES 2,000/month; 50 rooms, 10 staff, one POS outlet and up to two AI CCTV feeds.
 - Enterprise / Plus: KES 2,700/month; unlimited rooms and staff, multiple branches and outlets, centralized rates and expanded reporting.
 - New properties are intended to receive a 7-day Pro trial after the subscription release is deployed.
-- Room reservations are currently handled outside iHotel; there is no internal group-booking workflow.
+- Room reservations are currently handled outside iHotel; built-in room-booking workflows are not available.
 - Advanced plan modules are rolling out in stages. Guest folios, RevPAR, multiple same-type Till/Paybill routing, settlement reconciliation and eTIMS integration are not currently available; confirm module availability with support before purchasing.
 
 ## Product
