@@ -2537,3 +2537,276 @@ REVOKE ALL ON FUNCTION public.hotel_daily_cash_summary(uuid,date)
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.hotel_daily_cash_summary(uuid,date)
   TO authenticated;
+
+
+-- Pro / Enterprise staff shift records. Staff can start/end their own shifts;
+-- owners, Admins and Managers can view a bounded operational report. This is
+-- attendance information, not payroll, timesheets approval, or scheduled rosters.
+CREATE TABLE IF NOT EXISTS public.hotel_staff_shifts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  hotel_id uuid NOT NULL REFERENCES public.hotels(id) ON DELETE RESTRICT,
+  staff_id uuid REFERENCES public.hotel_staff(id) ON DELETE SET NULL,
+  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  staff_name text NOT NULL CHECK (length(btrim(staff_name)) BETWEEN 1 AND 120),
+  staff_role text NOT NULL CHECK (length(btrim(staff_role)) BETWEEN 1 AND 60),
+  started_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz,
+  start_note text NOT NULL DEFAULT '' CHECK (length(start_note) <= 250),
+  end_note text NOT NULL DEFAULT '' CHECK (length(end_note) <= 250),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (ended_at IS NULL OR ended_at > started_at),
+  CHECK (staff_id IS NOT NULL OR user_id IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS hotel_staff_shifts_hotel_started_idx
+  ON public.hotel_staff_shifts(hotel_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS hotel_staff_shifts_user_started_idx
+  ON public.hotel_staff_shifts(user_id, started_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS hotel_staff_shift_one_open_per_staff
+  ON public.hotel_staff_shifts(hotel_id, staff_id)
+  WHERE ended_at IS NULL AND staff_id IS NOT NULL;
+
+ALTER TABLE public.hotel_staff_shifts ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS hotel_staff_shifts_self_or_manager_select
+  ON public.hotel_staff_shifts;
+CREATE POLICY hotel_staff_shifts_self_or_manager_select
+  ON public.hotel_staff_shifts
+  FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()) OR private.can_manage_hotel(hotel_id));
+GRANT SELECT ON public.hotel_staff_shifts TO authenticated;
+REVOKE ALL ON public.hotel_staff_shifts FROM anon;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.hotel_staff_shifts FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.hotel_staff_shift_status(p_hotel uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_staff public.hotel_staff%rowtype;
+  v_open jsonb;
+  v_recent jsonb;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF private.hotel_plan_tier(p_hotel) NOT IN ('pro','enterprise') THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: staff_shifts'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT * INTO v_staff
+  FROM public.hotel_staff s
+  WHERE s.hotel_id = p_hotel
+    AND s.auth_user_id = auth.uid()
+    AND s.active
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'active_hotel_staff_account_required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT to_jsonb(x) INTO v_open
+  FROM (
+    SELECT sh.id, sh.started_at, sh.start_note
+    FROM public.hotel_staff_shifts sh
+    WHERE sh.hotel_id = p_hotel AND sh.staff_id = v_staff.id
+      AND sh.ended_at IS NULL
+    ORDER BY sh.started_at DESC LIMIT 1
+  ) x;
+
+  SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.started_at DESC), '[]'::jsonb)
+  INTO v_recent
+  FROM (
+    SELECT sh.id, sh.started_at, sh.ended_at,
+      floor(extract(epoch FROM
+        (coalesce(sh.ended_at, now()) - sh.started_at)) / 60)::integer AS duration_minutes,
+      sh.start_note, sh.end_note
+    FROM public.hotel_staff_shifts sh
+    WHERE sh.hotel_id = p_hotel AND sh.staff_id = v_staff.id
+    ORDER BY sh.started_at DESC LIMIT 10
+  ) x;
+
+  RETURN jsonb_build_object(
+    'staff', jsonb_build_object('id', v_staff.id, 'name', v_staff.name, 'role', v_staff.role),
+    'open_shift', v_open,
+    'recent_shifts', v_recent
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hotel_staff_shift_status(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hotel_staff_shift_status(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hotel_staff_shift_punch(
+  p_hotel uuid,
+  p_action text,
+  p_note text DEFAULT ''
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_staff public.hotel_staff%rowtype;
+  v_shift public.hotel_staff_shifts%rowtype;
+  v_now timestamptz := clock_timestamp();
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF private.hotel_plan_tier(p_hotel) NOT IN ('pro','enterprise') THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: staff_shifts'
+      USING ERRCODE = '23514';
+  END IF;
+  IF p_action NOT IN ('start','end') THEN
+    RAISE EXCEPTION 'invalid_shift_action' USING ERRCODE = '22023';
+  END IF;
+  IF length(coalesce(p_note,'')) > 250 THEN
+    RAISE EXCEPTION 'shift_note_too_long' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_staff
+  FROM public.hotel_staff s
+  WHERE s.hotel_id = p_hotel
+    AND s.auth_user_id = auth.uid()
+    AND s.active
+  LIMIT 1
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'active_hotel_staff_account_required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_action = 'start' THEN
+    IF EXISTS (
+      SELECT 1 FROM public.hotel_staff_shifts sh
+      WHERE sh.hotel_id = p_hotel AND sh.staff_id = v_staff.id
+        AND sh.ended_at IS NULL
+    ) THEN
+      RAISE EXCEPTION 'shift_already_open' USING ERRCODE = '55000';
+    END IF;
+    INSERT INTO public.hotel_staff_shifts
+      (hotel_id, staff_id, user_id, staff_name, staff_role,
+       started_at, start_note)
+    VALUES
+      (p_hotel, v_staff.id, auth.uid(), v_staff.name, v_staff.role,
+       v_now, coalesce(p_note,''))
+    RETURNING * INTO v_shift;
+  ELSE
+    SELECT * INTO v_shift
+    FROM public.hotel_staff_shifts sh
+    WHERE sh.hotel_id = p_hotel
+      AND sh.staff_id = v_staff.id
+      AND sh.ended_at IS NULL
+    ORDER BY sh.started_at DESC
+    LIMIT 1
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'no_open_shift_to_end' USING ERRCODE = '55000';
+    END IF;
+    UPDATE public.hotel_staff_shifts
+    SET ended_at = v_now,
+        end_note = coalesce(p_note,'')
+    WHERE id = v_shift.id
+    RETURNING * INTO v_shift;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'id', v_shift.id,
+    'action', p_action,
+    'staff_name', v_staff.name,
+    'staff_role', v_staff.role,
+    'started_at', v_shift.started_at,
+    'ended_at', v_shift.ended_at,
+    'message', CASE WHEN p_action = 'start' THEN 'Shift started.' ELSE 'Shift ended.' END
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hotel_staff_shift_punch(uuid,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hotel_staff_shift_punch(uuid,text,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hotel_staff_shift_report(
+  p_hotel uuid,
+  p_from date,
+  p_to date
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_rows jsonb;
+  v_count bigint;
+  v_total_minutes bigint;
+  v_from timestamptz;
+  v_to timestamptz;
+BEGIN
+  IF auth.uid() IS NULL OR NOT private.can_manage_hotel(p_hotel) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF private.hotel_plan_tier(p_hotel) NOT IN ('pro','enterprise') THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: staff_shifts'
+      USING ERRCODE = '23514';
+  END IF;
+  IF p_from IS NULL OR p_to IS NULL OR p_to < p_from
+     OR p_to > p_from + 30
+     OR p_to > (now() AT TIME ZONE 'Africa/Nairobi')::date THEN
+    RAISE EXCEPTION 'invalid_shift_report_range: maximum 31 days'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_from := (p_from::timestamp AT TIME ZONE 'Africa/Nairobi');
+  v_to := ((p_to + 1)::timestamp AT TIME ZONE 'Africa/Nairobi');
+
+  SELECT count(*),
+    coalesce(sum(floor(extract(epoch FROM
+      (coalesce(sh.ended_at, now()) - sh.started_at)) / 60)),0)::bigint
+  INTO v_count, v_total_minutes
+  FROM public.hotel_staff_shifts sh
+  WHERE sh.hotel_id = p_hotel
+    AND sh.started_at >= v_from AND sh.started_at < v_to;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', x.id,
+    'staff_name', x.staff_name,
+    'staff_role', x.staff_role,
+    'started_at', x.started_at,
+    'ended_at', x.ended_at,
+    'duration_minutes', x.duration_minutes,
+    'start_note', x.start_note,
+    'end_note', x.end_note
+  ) ORDER BY x.started_at DESC), '[]'::jsonb)
+  INTO v_rows
+  FROM (
+    SELECT sh.id, sh.staff_name, sh.staff_role, sh.started_at,
+      sh.ended_at,
+      floor(extract(epoch FROM
+        (coalesce(sh.ended_at, now()) - sh.started_at)) / 60)::integer AS duration_minutes,
+      sh.start_note, sh.end_note
+    FROM public.hotel_staff_shifts sh
+    WHERE sh.hotel_id = p_hotel
+      AND sh.started_at >= v_from AND sh.started_at < v_to
+    ORDER BY sh.started_at DESC
+    LIMIT 500
+  ) x;
+
+  RETURN jsonb_build_object(
+    'from', p_from,
+    'to', p_to,
+    'timezone', 'Africa/Nairobi',
+    'shift_count', v_count,
+    'total_recorded_hours', round(v_total_minutes / 60.0, 2),
+    'shifts', v_rows,
+    'truncated', v_count > 500
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hotel_staff_shift_report(uuid,date,date)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hotel_staff_shift_report(uuid,date,date)
+  TO authenticated;
