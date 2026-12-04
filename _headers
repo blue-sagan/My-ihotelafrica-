@@ -1,8 +1,10 @@
 /*
   X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://uckdgzsfsrpjpskybwnp.supabase.co wss://uckdgzsfsrpjpskybwnp.supabase.co; img-src 'self' data: blob: https://uckdgzsfsrpjpskybwnp.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://uckdgzsfsrpjpskybwnp.supabase.co wss://uckdgzsfsrpjpskybwnp.supabase.co wss://ihotel.melyqratech.site; img-src 'self' data: blob: https://uckdgzsfsrpjpskybwnp.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
@@ -13,11 +15,23 @@
 
 /app.html
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache, no-store, must-revalidate
 
-# The deployment drops ".html" from URLs (307 to the extensionless form), so the
-# noindex must be attached to the address the browser finally lands on.
 /app
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/team-chat.js
+  Cache-Control: no-cache, must-revalidate
+
+/team-chat-crypto.js
+  Cache-Control: no-cache, must-revalidate
+
+/team-chat-e2ee.js
+  Cache-Control: no-cache, must-revalidate
+
+/bip39-english.txt
+  Cache-Control: no-cache, must-revalidate
 
 /billing-return.html
   X-Robots-Tag: noindex, nofollow
