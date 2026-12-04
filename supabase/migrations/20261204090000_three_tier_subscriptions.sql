@@ -2418,3 +2418,114 @@ REVOKE ALL ON FUNCTION public.record_hotel_manual_payment(uuid,uuid,uuid,numeric
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_hotel_manual_payment(uuid,uuid,uuid,numeric,text,text,text)
   TO authenticated;
+
+
+-- Starter daily occupancy and cash summaries. Manual receipts and provider-confirmed
+-- payments are deliberately reported as separate totals; this is not bank reconciliation.
+CREATE OR REPLACE FUNCTION public.hotel_daily_cash_summary(
+  p_hotel uuid,
+  p_day date DEFAULT ((now() AT TIME ZONE 'Africa/Nairobi')::date)
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_start timestamptz;
+  v_end timestamptz;
+  v_rooms_total bigint := 0;
+  v_rooms_occupied bigint := 0;
+  v_rooms_available bigint := 0;
+  v_manual_count bigint := 0;
+  v_manual_total numeric(14,2) := 0;
+  v_manual_methods jsonb := '[]'::jsonb;
+  v_verified_count bigint := 0;
+  v_verified_total numeric(14,2) := 0;
+  v_verified_methods jsonb := '[]'::jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR NOT private.can_record_manual_payment(p_hotel) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF p_day IS NULL OR p_day < (now() AT TIME ZONE 'Africa/Nairobi')::date - 366
+     OR p_day > (now() AT TIME ZONE 'Africa/Nairobi')::date THEN
+    RAISE EXCEPTION 'invalid_report_day' USING ERRCODE = '22023';
+  END IF;
+
+  v_start := (p_day::timestamp AT TIME ZONE 'Africa/Nairobi');
+  v_end := ((p_day + 1)::timestamp AT TIME ZONE 'Africa/Nairobi');
+
+  SELECT count(*),
+    count(*) FILTER (WHERE r.status = 'Occupied'),
+    count(*) FILTER (WHERE r.status = 'Available')
+  INTO v_rooms_total, v_rooms_occupied, v_rooms_available
+  FROM public.hotel_rooms r
+  WHERE r.hotel_id = p_hotel;
+
+  SELECT count(*), coalesce(sum(r.amount),0)
+  INTO v_manual_count, v_manual_total
+  FROM public.hotel_manual_payment_records r
+  WHERE r.hotel_id = p_hotel
+    AND r.created_at >= v_start AND r.created_at < v_end;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'method', x.payment_method,
+    'count', x.receipt_count,
+    'amount_kes', x.amount_kes
+  ) ORDER BY x.payment_method), '[]'::jsonb)
+  INTO v_manual_methods
+  FROM (
+    SELECT r.payment_method, count(*) AS receipt_count,
+      sum(r.amount) AS amount_kes
+    FROM public.hotel_manual_payment_records r
+    WHERE r.hotel_id = p_hotel
+      AND r.created_at >= v_start AND r.created_at < v_end
+    GROUP BY r.payment_method
+  ) x;
+
+  SELECT count(*), coalesce(sum(i.amount),0)
+  INTO v_verified_count, v_verified_total
+  FROM public.hotel_payment_intents i
+  WHERE i.hotel_id = p_hotel
+    AND i.status = 'succeeded'
+    AND i.paid_at >= v_start AND i.paid_at < v_end;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'provider', x.provider,
+    'method', x.payment_method,
+    'count', x.payment_count,
+    'amount_kes', x.amount_kes
+  ) ORDER BY x.provider, x.payment_method), '[]'::jsonb)
+  INTO v_verified_methods
+  FROM (
+    SELECT i.provider, i.payment_method, count(*) AS payment_count,
+      sum(i.amount) AS amount_kes
+    FROM public.hotel_payment_intents i
+    WHERE i.hotel_id = p_hotel
+      AND i.status = 'succeeded'
+      AND i.paid_at >= v_start AND i.paid_at < v_end
+    GROUP BY i.provider, i.payment_method
+  ) x;
+
+  RETURN jsonb_build_object(
+    'day', p_day,
+    'timezone', 'Africa/Nairobi',
+    'currency', 'KES',
+    'rooms_total', v_rooms_total,
+    'rooms_occupied', v_rooms_occupied,
+    'rooms_available', v_rooms_available,
+    'manual_receipts_count', v_manual_count,
+    'manual_total_kes', v_manual_total,
+    'manual_by_method', v_manual_methods,
+    'provider_verified_count', v_verified_count,
+    'provider_verified_total_kes', v_verified_total,
+    'provider_verified_by_method', v_verified_methods,
+    'total_recorded_received_kes', v_manual_total + v_verified_total
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hotel_daily_cash_summary(uuid,date)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hotel_daily_cash_summary(uuid,date)
+  TO authenticated;
