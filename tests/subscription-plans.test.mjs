@@ -199,3 +199,15 @@ test('legacy subscription tiers are synced onto existing hotels and existing Pro
   assert.match(migration, /Materialize the main outlet for legacy Pro\/Enterprise properties/);
   assert.match(migration, /FROM public\.hotels h\s+WHERE h\.plan_tier IN \('pro','enterprise'\)/);
 });
+
+
+test('Enterprise operational exports are date-bounded and server-side plan gated', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.enterprise_order_export\(/);
+  assert.match(migration, /private\.can_manage_hotel\(p_hotel\)/);
+  assert.match(migration, /subscription_feature_not_included: enterprise_exports/);
+  assert.match(migration, /maximum 366 days/);
+  assert.match(migration, /LIMIT 5000/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.enterprise_order_export\(uuid,timestamptz,timestamptz\)\s+TO authenticated/);
+  assert.match(app, /db\.rpc\('enterprise_order_export'/);
+  assert.match(app, /not a tax invoice or eTIMS submission/i);
+});
