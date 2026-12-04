@@ -2087,3 +2087,20 @@ CREATE POLICY hotel_orders_authenticated_member_gate
     private.can_access_hotel(hotel_id)
     AND private.hotel_is_live(hotel_id)
   );
+
+
+CREATE OR REPLACE FUNCTION private.prevent_room_charge_entry_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'room_charge_ledger_is_append_only'
+    USING ERRCODE = '42501';
+END;
+$function$;
+DROP TRIGGER IF EXISTS hotel_room_charge_entry_append_only
+  ON public.hotel_room_charge_entries;
+CREATE TRIGGER hotel_room_charge_entry_append_only
+BEFORE UPDATE OR DELETE ON public.hotel_room_charge_entries
+FOR EACH ROW EXECUTE FUNCTION private.prevent_room_charge_entry_mutation();
