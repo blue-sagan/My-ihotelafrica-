@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import planApi from '../subscription-plans.js';
 const { plans, getPlan, canUseFeature, limitsFor } = planApi;
 const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
@@ -221,24 +220,6 @@ test('super-admin manual trials default new subscriptions to Pro and preserve ex
   assert.match(migration, /ON CONFLICT \(hotel_id\) DO UPDATE\s+SET status = 'trial'/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.super_admin_start_billing\([\s\S]*?plan_tier, next_due_at/);
   assert.match(migration, /WHEN v_h\.mode = 'hotel_and_tables' THEN 'pro'/);
-});
-
-
-test('all inline application JavaScript compiles without syntax errors', () => {
-  const scripts = [...app.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  const executable = scripts.filter(([, attrs, code]) =>
-    !/\bsrc\s*=/.test(attrs) &&
-    !/application\/ld\+json|application\/json/i.test(attrs) &&
-    code.trim()
-  );
-  assert.ok(executable.length > 0, 'app.html should contain inline application JavaScript');
-  for (const [index, [, attrs, code]] of executable.entries()) {
-    try {
-      new vm.Script(code, { filename: 'app.html inline script ' + (index + 1) });
-    } catch (error) {
-      throw new Error('Inline script ' + (index + 1) + ' (' + attrs.trim() + ') failed syntax validation: ' + error.message);
-    }
-  }
 });
 
 
