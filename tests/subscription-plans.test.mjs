@@ -191,3 +191,11 @@ test('POS order lists and printable bills distinguish table, staff POS and room-
   assert.match(app, /o\.source==='room_pos'\?'Room '/);
   assert.match(app, /o\.source==='staff_pos'\?'POS'/);
 });
+
+
+test('legacy subscription tiers are synced onto existing hotels and existing Pro outlets are backfilled', () => {
+  assert.match(migration, /Replay the entitlement sync for legacy subscriptions/);
+  assert.match(migration, /UPDATE private\.hotel_subscriptions\s+SET plan_tier = plan_tier/);
+  assert.match(migration, /Materialize the main outlet for legacy Pro\/Enterprise properties/);
+  assert.match(migration, /FROM public\.hotels h\s+WHERE h\.plan_tier IN \('pro','enterprise'\)/);
+});
