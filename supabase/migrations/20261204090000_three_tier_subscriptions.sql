@@ -98,6 +98,13 @@ CREATE TRIGGER hotel_subscription_plan_entitlements
 AFTER INSERT OR UPDATE OF plan_tier ON private.hotel_subscriptions
 FOR EACH ROW EXECUTE FUNCTION private.sync_hotel_plan_entitlements();
 
+-- Replay the entitlement sync for legacy subscriptions after the trigger is installed.
+-- The earlier tier backfill ran before this trigger existed, so it must be materialized
+-- onto public.hotels now; amounts and invoice rows are not touched by this UPDATE.
+UPDATE private.hotel_subscriptions
+SET plan_tier = plan_tier;
+
+
 -- Prevent property owners from writing the entitlement snapshot directly.
 CREATE OR REPLACE FUNCTION private.guard_hotel_plan_fields()
 RETURNS trigger
@@ -1226,6 +1233,15 @@ AFTER UPDATE OF plan_tier ON public.hotels
 FOR EACH ROW WHEN (NEW.plan_tier IN ('pro','enterprise')
   AND OLD.plan_tier IS DISTINCT FROM NEW.plan_tier)
 EXECUTE FUNCTION private.ensure_default_hotel_outlet();
+
+-- Materialize the main outlet for legacy Pro/Enterprise properties that were synced
+-- before the outlet trigger existed. The unique key makes this safe on reruns.
+INSERT INTO public.hotel_outlets(hotel_id, name, outlet_type, is_primary, active)
+SELECT h.id, 'Main Outlet', 'restaurant', true, true
+FROM public.hotels h
+WHERE h.plan_tier IN ('pro','enterprise')
+ON CONFLICT (hotel_id, name) DO NOTHING;
+
 
 -- Explicit grants keep the outlet stock ledger append-only for authenticated users.
 REVOKE DELETE, TRUNCATE, REFERENCES, TRIGGER
