@@ -122,3 +122,21 @@ test('billing status remains backward compatible and exposes all owned propertie
   assert.match(migration, /'properties', v_properties/);
   assert.match(migration, /LEFT JOIN private\.hotel_subscriptions/);
 });
+
+
+test('plan downgrades are blocked until limits and Enterprise group membership are satisfied', () => {
+  assert.match(migration, /hotel_subscription_downgrade_guard/);
+  assert.match(migration, /subscription_downgrade_property_type_conflict/);
+  assert.match(migration, /subscription_downgrade_room_limit/);
+  assert.match(migration, /subscription_downgrade_staff_limit/);
+  assert.match(migration, /subscription_downgrade_camera_limit/);
+  assert.match(migration, /subscription_downgrade_outlet_limit/);
+  assert.match(migration, /subscription_downgrade_enterprise_group_required/);
+});
+
+test('outlet-level inventory supports audited, property-scoped stock balances', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_outlet_stock_levels/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_outlet_stock_movements/);
+  assert.match(migration, /hotel_outlet_stock_levels_member_select/);
+  assert.match(migration, /hotel_outlet_stock_movement_audit/);
+});
