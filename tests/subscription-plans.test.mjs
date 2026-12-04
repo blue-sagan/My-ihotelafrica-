@@ -41,8 +41,9 @@ test('Pro includes 50 rooms, 10 staff, one POS outlet and two CCTV feeds', () =>
 });
 
 test('Enterprise supports unlimited rooms, staff, outlets, branches and cameras', () => {
+  assert.equal(canUseFeature('pro', 'turnover_alerts'), false);
   assert.deepEqual(limitsFor('enterprise'), { rooms: null, staff: null, outlets: null, cameras: null, branches: null });
-  for (const feature of ['multi_property', 'central_rates', 'multi_till', 'inventory', 'ai_cctv', 'custom_exports', 'etims_reports']) {
+  for (const feature of ['multi_property', 'central_rates', 'multi_till', 'automated_reconciliation', 'turnover_alerts', 'maintenance_logs', 'inventory', 'ai_cctv', 'custom_exports', 'etims_reports']) {
     assert.equal(canUseFeature('enterprise', feature), true);
   }
 });
