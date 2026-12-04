@@ -89,8 +89,8 @@ test('marketing pages and search schema publish the three tiers consistently', (
 test('public landing copy reflects reservation scope and canonical iHotel domain', () => {
   assert.doesNotMatch(landing, /staff reservations|internal reservations/i);
   assert.match(landing, /room reservations are currently handled outside iHotel/i);
-  assert.match(landing, /https:\\/\\/ihotel\\.melyqratech\\.site/);
+  assert.ok(landing.includes('https://ihotel.melyqratech.site'));
   for (const page of [landing, hotelOps, restaurantOps, inventory]) {
-    assert.doesNotMatch(page, /https:\\/\\/ihotel\\.netlify\\.app/i);
+    assert.ok(!page.includes('https://ihotel.netlify.app'));
   }
 });
