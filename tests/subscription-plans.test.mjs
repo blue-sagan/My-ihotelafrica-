@@ -361,3 +361,12 @@ test('daily occupancy and cash summaries are property-scoped and separate manual
   assert.match(app, /hotel_daily_cash_summary/);
   assert.match(app, /Staff-entered manual receipts are shown separately/);
 });
+
+
+test('manual super-admin retrials keep the existing tier and legacy amount when a subscription exists', () => {
+  const adminTrial = migration.slice(migration.lastIndexOf('CREATE OR REPLACE FUNCTION public.super_admin_start_trial('));
+  assert.match(adminTrial, /SELECT s\.plan_tier, s\.amount_kes INTO v_plan_tier, v_amount/);
+  assert.match(adminTrial, /v_plan_tier := coalesce\(v_plan_tier, 'pro'\)/);
+  assert.match(adminTrial, /v_amount := coalesce\(v_amount, 2000\)/);
+  assert.match(adminTrial, /'amount_kes', v_amount/);
+});
