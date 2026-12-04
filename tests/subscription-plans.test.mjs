@@ -275,3 +275,9 @@ test('Pro and Enterprise reports expose a date-filtered, masked M-Pesa audit CSV
   assert.match(app, /Download audit CSV/);
   assert.match(app, /not a bank settlement reconciliation/);
 });
+
+
+test('room-charge and outlet stock balances are restricted to management roles', () => {
+  assert.match(migration, /CREATE POLICY hotel_room_charge_entries_manager_select[\s\S]*?private\.can_manage_hotel\(hotel_id\)/);
+  assert.match(migration, /CREATE POLICY hotel_outlet_stock_levels_manager_select[\s\S]*?private\.can_manage_hotel\(hotel_id\)/);
+});
