@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 const executable = scripts.filter(([, attrs, body]) =>
-  !/\\bsrc\\s*=/.test(attrs) &&
-  !/application\\/ld\\+json|application\\/json/i.test(attrs) &&
+  !/\bsrc\s*=/.test(attrs) &&
+  !/application\/ld\\+json|application\/json/i.test(attrs) &&
   body.trim()
 );
 if (!executable.length) throw new Error('No inline JavaScript was found in app.html');
@@ -13,7 +13,7 @@ for (const [index, [, attrs, body]] of executable.entries()) {
   try {
     new vm.Script(body, { filename: 'app.html:inline-script-' + (index + 1) });
   } catch (error) {
-    process.stderr.write(String(error.stack || error) + '\\n');
+    process.stderr.write(String(error.stack || error) + '\n');
     process.exitCode = 1;
   }
 }
