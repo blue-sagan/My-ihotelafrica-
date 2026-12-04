@@ -2031,3 +2031,20 @@ REVOKE ALL ON FUNCTION public.hotel_mpesa_audit_report(uuid,timestamptz,timestam
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.hotel_mpesa_audit_report(uuid,timestamptz,timestamptz)
   TO authenticated;
+
+
+-- Room-charge and outlet-stock balances are management records, not waiter-facing
+-- data. Restrict direct authenticated reads to owners, Admins, and Managers.
+DROP POLICY IF EXISTS hotel_room_charge_entries_member_select
+  ON public.hotel_room_charge_entries;
+CREATE POLICY hotel_room_charge_entries_manager_select
+  ON public.hotel_room_charge_entries
+  FOR SELECT TO authenticated
+  USING (private.can_manage_hotel(hotel_id));
+
+DROP POLICY IF EXISTS hotel_outlet_stock_levels_member_select
+  ON public.hotel_outlet_stock_levels;
+CREATE POLICY hotel_outlet_stock_levels_manager_select
+  ON public.hotel_outlet_stock_levels
+  FOR SELECT TO authenticated
+  USING (private.can_manage_hotel(hotel_id));
