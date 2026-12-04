@@ -29,7 +29,7 @@ jobs:
         run: npm test
 
       - name: Validate Worker source
-        run: node --check seo-worker.js
+        run: node --check seo-worker.js && node --check seo-worker-core.js && node --check chat-room.js
 
       - name: Check Cloudflare credentials are configured
         env:
