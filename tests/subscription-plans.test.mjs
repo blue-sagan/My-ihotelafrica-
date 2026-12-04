@@ -94,3 +94,31 @@ test('public landing copy reflects reservation scope and canonical iHotel domain
     assert.ok(!page.includes('https://ihotel.netlify.app'));
   }
 });
+
+
+test('Enterprise branch groups and central rate templates are owner-scoped and Enterprise-only', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_groups/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_group_properties/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_group_rates/);
+  assert.match(migration, /hotel_group_properties_enterprise_guard/);
+  assert.match(migration, /apply_hotel_group_rates/);
+  assert.match(migration, /hotel_groups_owner_select/);
+  assert.match(migration, /hotel_group_properties_owner_select/);
+});
+
+test('Pro and Enterprise have outlet-based POS with room-charge ledger safeguards', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_outlets/);
+  assert.match(migration, /hotel_outlets_subscription_limit/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS outlet_id/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS source/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS room_id/);
+  assert.match(migration, /enforce_subscription_pos_order/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.hotel_room_charge_entries/);
+  assert.match(migration, /hotel_order_room_charge_post/);
+  assert.match(migration, /room_charge_order_is_immutable/);
+});
+
+test('billing status remains backward compatible and exposes all owned properties', () => {
+  assert.match(migration, /'properties', v_properties/);
+  assert.match(migration, /LEFT JOIN private\.hotel_subscriptions/);
+});
