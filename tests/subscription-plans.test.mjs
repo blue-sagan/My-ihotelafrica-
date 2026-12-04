@@ -253,3 +253,16 @@ test('hotel Admin staff retain management and POS access consistently', () => {
   assert.match(enterpriseUi, /posAllowed=manager\|\|role==='Waiter'/);
   assert.match(migration, /s\.role IN \('Admin','Manager','Waiter'\)/);
 });
+
+
+test('Pro and Enterprise M-Pesa audit reports are owner/manager scoped, bounded, and mask phone numbers', () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.hotel_mpesa_audit_report\(/);
+  assert.match(migration, /private\.can_manage_hotel\(p_hotel\)/);
+  assert.match(migration, /subscription_feature_not_included: mpesa_audit/);
+  assert.match(migration, /payment_method = 'mpesa'/);
+  assert.match(migration, /provider = 'daraja'/);
+  assert.match(migration, /collected_kes/);
+  assert.match(migration, /phone_masked/);
+  assert.match(migration, /LIMIT 1000/);
+  assert.match(migration, /maximum 366 days/);
+});
