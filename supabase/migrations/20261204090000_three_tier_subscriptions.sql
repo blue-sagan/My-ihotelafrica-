@@ -2883,17 +2883,22 @@ BEGIN
     AND s.auth_user_id IS NOT NULL;
 
   IF coalesce(cardinality(v_staff_ids), 0) > 0 THEN
-    PERFORM private.push_notification(
-      NEW.hotel_id,
-      'task_assigned',
-      'Turnover · Room ' || NEW.number,
-      'A room was marked Dirty. A cleaning and inspection task is ready.',
-      'housekeeping',
-      NULL,
-      false,
-      v_staff_ids,
-      NULL
-    );
+    BEGIN
+      PERFORM private.push_notification(
+        NEW.hotel_id,
+        'task_assigned',
+        'Turnover · Room ' || NEW.number,
+        'A room was marked Dirty. A cleaning and inspection task is ready.',
+        'housekeeping',
+        NULL,
+        false,
+        v_staff_ids,
+        NULL
+      );
+    EXCEPTION WHEN OTHERS THEN
+      -- A transient push-notification failure must never block the room status change.
+      NULL;
+    END;
   END IF;
 
   RETURN NEW;
