@@ -14,5 +14,7 @@
 /.productos-agent-busy
 /.productos-pull-complete
 /seo-worker.js
+/seo-worker-core.js
+/chat-room.js
 /wrangler.jsonc
 /.assetsignore
