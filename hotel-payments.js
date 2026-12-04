@@ -38,8 +38,9 @@
   }
 
   function printReceipt(receipt, hotel) {
-    const printWindow = window.open('', '_blank', 'noopener,noreferrer,width=760,height=720');
+    const printWindow = window.open('', '_blank', 'width=760,height=720');
     if (!printWindow) return false;
+    printWindow.opener = null;
     const date = receipt.created_at
       ? new Date(receipt.created_at).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })
       : new Date().toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' });
@@ -108,7 +109,7 @@
       ' · ' + esc(order.payment_status || 'unpaid') + '</option>'
     ).join('');
     const roomOptions = rooms.map(room =>
-      '<option value="' + esc(room.id) + '">Room ' + esc(room.number) +
+      '<option value="room:' + esc(room.id) + '">Room ' + esc(room.number) +
       ' · ' + esc(room.room_type || '') + ' · ' + esc(room.status || '') + '</option>'
     ).join('');
     const methodOptions = [
@@ -144,17 +145,6 @@
         '<div class="muted">Reference: ' + esc(receipt.reference_number || '—') + '</div></div></div>'
       ).join('') : '<p class="muted">No manual payment receipts have been recorded for this property yet.</p>') +
       '</section>';
-
-    const target = root.querySelector('#manual-payment-target');
-    const roomOnlyGroup = document.createElement('optgroup');
-    roomOnlyGroup.label = 'Room-only receipt';
-    roomOptions && rooms.forEach(room => {
-      const option = document.createElement('option');
-      option.value = 'room:' + room.id;
-      option.textContent = 'Room ' + room.number + ' · ' + (room.room_type || '') + ' · ' + (room.status || '');
-      roomOnlyGroup.appendChild(option);
-    });
-    target.querySelector('optgroup[label="Room-only receipt"]')?.replaceWith(roomOnlyGroup);
 
     const form = root.querySelector('#manual-payment-form');
     form?.addEventListener('submit', async event => {
@@ -214,7 +204,14 @@
           : 'Payment recorded. ') +
         'Receipt ' + (saved.data?.receipt_number || '') + ' issued.';
       await render(mountId, context);
-      const refreshedReceiptHost = document.getElementById(mountId)?.querySelector('#manual-payment-receipt-result');
+      const refreshedRoot = document.getElementById(mountId);
+      const refreshedReceiptHost = refreshedRoot?.querySelector('#manual-payment-receipt-result');
+      const refreshedStatus = refreshedRoot?.querySelector('[data-payment-status]');
+      if (refreshedStatus) refreshedStatus.textContent =
+        (saved.data?.order_paid === true
+          ? 'Payment recorded. The order balance is fully covered and its payment status is now Paid. '
+          : 'Payment recorded. ') +
+        'Receipt ' + (saved.data?.receipt_number || '') + ' issued.';
       if (refreshedReceiptHost) {
         refreshedReceiptHost.innerHTML = receiptMarkup(receipt, hotel);
         refreshedReceiptHost.querySelector('#manual-payment-print')?.addEventListener('click', () => {
