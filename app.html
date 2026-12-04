@@ -484,8 +484,9 @@ async function loadReport(id){
  if(result.error||!result.data){el.textContent='Report unavailable.';return}
  let r=result.data,n=x=>esc(String(x??0));
  el.innerHTML=`<h2>Operational report</h2><p class="notice">These are current counts and recorded order values, not revenue, payments, tax totals or an accounting report. Cancelled orders are excluded from the order value.</p><div class="grid"><div>Total rooms: <strong>\${n(r.rooms_total)}</strong></div><div>Occupied rooms: <strong>\${n(r.rooms_occupied)}</strong></div><div>Available rooms: <strong>\${n(r.rooms_available)}</strong></div><div>Confirmed reservations: <strong>\${n(r.reservations_confirmed)}</strong></div><div>Checked-in reservations: <strong>\${n(r.reservations_checked_in)}</strong></div><div>Guest profiles: <strong>\${n(r.guest_profiles)}</strong></div><div>All orders: <strong>\${n(r.orders_total)}</strong></div><div>Cancelled orders: <strong>\${n(r.orders_cancelled)}</strong></div><div>Non-cancelled order value: <strong>\${n(r.order_value)}</strong></div></div>`+
- (hotel?.plan_tier==='enterprise'?'<section class="panel"><h3>Enterprise operational export</h3><p class="muted">Export up to 5,000 order records for a selected date range. This is an operational CSV, not a tax invoice, tax calculation or eTIMS submission.</p><form id="enterprise-orders-export" class="grid"><div class="field"><label for="export-from">From date</label><input id="export-from" name="from" type="date" required></div><div class="field"><label for="export-to">To date</label><input id="export-to" name="to" type="date" required></div><div class="actions" style="align-items:end"><button class="primary" type="submit">Export CSV</button></div><p id="export-status" class="muted" role="status"></p></form></section>':'');
- if(hotel?.plan_tier!=='enterprise')return;
+ (hotel?.plan_tier==='enterprise'?'<section class="panel"><h3>Enterprise operational export</h3><p class="muted">Export up to 5,000 order records for a selected date range. This is an operational CSV, not a tax invoice, tax calculation or eTIMS submission.</p><form id="enterprise-orders-export" class="grid"><div class="field"><label for="export-from">From date</label><input id="export-from" name="from" type="date" required></div><div class="field"><label for="export-to">To date</label><input id="export-to" name="to" type="date" required></div><div class="actions" style="align-items:end"><button class="primary" type="submit">Export CSV</button></div><p id="export-status" class="muted" role="status"></p></form></section>':'')+
+ (['pro','enterprise'].includes(hotel?.plan_tier)?'<section class="panel"><h3>M-Pesa collection audit</h3><p class="muted">Shows Daraja payment-intent status and provider receipts. Collected totals include only provider-verified successful intents. This is not a bank settlement reconciliation.</p><form id="mpesa-audit-form" class="grid"><div class="field"><label for="mpesa-audit-from">From date</label><input id="mpesa-audit-from" name="from" type="date" required></div><div class="field"><label for="mpesa-audit-to">To date</label><input id="mpesa-audit-to" name="to" type="date" required></div><div class="actions" style="align-items:end"><button class="primary" type="submit">Run M-Pesa audit</button></div></form><p id="mpesa-audit-status" class="muted" role="status"></p><div id="mpesa-audit-results"></div></section>':'');
+ if(hotel?.plan_tier==='enterprise'){
  const form=document.getElementById('enterprise-orders-export');
  if(!form)return;
  form.onsubmit=async e=>{
@@ -512,6 +513,43 @@ async function loadReport(id){
   link.href=url;link.download='ihotel-'+safeName+'-orders-'+from+'-to-'+to+'.csv';
   document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
   status.textContent='Exported '+(ordersResult.data||[]).length+' order record(s).'+((ordersResult.data||[]).length===5000?' The 5,000-row limit was reached; narrow the date range for a complete export.':'');
+  button.disabled=false;
+ };
+ }
+ const auditForm=document.getElementById('mpesa-audit-form');
+ if(!['pro','enterprise'].includes(hotel?.plan_tier)||!auditForm)return;
+ auditForm.onsubmit=async e=>{
+  e.preventDefault();
+  const data=new FormData(auditForm),from=String(data.get('from')||''),to=String(data.get('to')||'');
+  const status=document.getElementById('mpesa-audit-status'),results=document.getElementById('mpesa-audit-results'),button=auditForm.querySelector('button');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to){status.textContent='Choose a valid date range.';return}
+  const startDate=new Date(from+'T00:00:00'),endDate=new Date(to+'T00:00:00');
+  if(Number.isNaN(startDate.getTime())||Number.isNaN(endDate.getTime())){status.textContent='Choose valid dates.';return}
+  endDate.setDate(endDate.getDate()+1);
+  button.disabled=true;status.textContent='Loading provider-verified M-Pesa records…';results.innerHTML='';
+  const response=await db.rpc('hotel_mpesa_audit_report',{p_hotel:id,p_from:startDate.toISOString(),p_to:endDate.toISOString()});
+  if(response.error){status.textContent=response.error.message||'M-Pesa audit unavailable.';button.disabled=false;return}
+  const report=response.data||{},transactions=Array.isArray(report.transactions)?report.transactions:[];
+  const money=value=>'KES '+Number(value||0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const rows=transactions.map(item=>'<tr><td>'+esc(new Date(item.created_at).toLocaleString('en-KE'))+'</td><td>'+esc(item.status)+'</td><td>'+esc(item.account_type||'—')+'</td><td>'+esc(money(item.amount_kes))+'</td><td>'+esc(item.receipt||'—')+'</td><td>'+esc(item.phone_masked||'—')+'</td></tr>').join('');
+  results.innerHTML='<div class="grid"><div>Attempts: <strong>'+esc(report.total_attempts)+'</strong></div><div>Successful: <strong>'+esc(report.succeeded)+'</strong></div><div>Failed/cancelled: <strong>'+esc(report.failed)+'</strong></div><div>Pending: <strong>'+esc(report.pending)+'</strong></div><div>Provider-verified collected: <strong>'+esc(money(report.collected_kes))+'</strong></div></div>'+
+    (report.truncated?'<p class="notice">The report is limited to the latest 1,000 records. Narrow the date range for a complete export.</p>':'')+
+    (transactions.length?'<div class="table-wrap"><table><thead><tr><th>Created</th><th>Status</th><th>Account</th><th>Amount</th><th>Receipt</th><th>Phone</th></tr></thead><tbody>'+rows+'</tbody></table></div><button type="button" class="primary" id="mpesa-audit-export">Download audit CSV</button>':'<p class="muted">No M-Pesa payment intents were recorded in this period.</p>');
+  const exportButton=document.getElementById('mpesa-audit-export');
+  if(exportButton)exportButton.onclick=()=>{
+    const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+    const csvRows=[
+      ['iHotel M-Pesa audit — provider status report, not bank settlement reconciliation'],
+      ['Property',hotel.name,'Period',from+' to '+to],
+      ['Created','Status','Account','Amount KES','Provider receipt','Merchant reference','Masked phone'],
+      ...transactions.map(item=>[item.created_at,item.status,item.account_type,Number(item.amount_kes||0).toFixed(2),item.receipt||'',item.merchant_reference||'',item.phone_masked||''])
+    ];
+    const csv='\uFEFF'+csvRows.map(row=>row.map(quote).join(',')).join('\r\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='ihotel-mpesa-audit-'+from+'-to-'+to+'.csv';
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  };
+  status.textContent='Loaded '+transactions.length+' of '+Number(report.total_attempts||0)+' matching attempt(s).';
   button.disabled=false;
  };
 }
