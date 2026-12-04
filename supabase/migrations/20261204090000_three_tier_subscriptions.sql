@@ -1225,3 +1225,271 @@ DROP TRIGGER IF EXISTS hotel_outlet_stock_movement_append_only
 CREATE TRIGGER hotel_outlet_stock_movement_append_only
 BEFORE UPDATE OR DELETE ON public.hotel_outlet_stock_movements
 FOR EACH ROW EXECUTE FUNCTION private.prevent_outlet_stock_movement_mutation();
+
+
+-- Create the primary POS outlet only after the property entitlement snapshot is
+-- synchronized. This avoids the subscription AFTER INSERT trigger observing the
+-- hotel's pre-trial Starter snapshot while it creates the Pro-trial outlet.
+CREATE OR REPLACE FUNCTION private.ensure_default_hotel_outlet()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.plan_tier IN ('pro','enterprise') THEN
+    INSERT INTO public.hotel_outlets(hotel_id, name, outlet_type, is_primary, active)
+    VALUES (NEW.id, 'Main Outlet', 'restaurant', true, true)
+    ON CONFLICT (hotel_id, name) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS hotel_subscription_default_outlet
+  ON private.hotel_subscriptions;
+DROP TRIGGER IF EXISTS hotel_default_outlet_after_entitlement
+  ON public.hotels;
+CREATE TRIGGER hotel_default_outlet_after_entitlement
+AFTER UPDATE OF plan_tier ON public.hotels
+FOR EACH ROW WHEN (NEW.plan_tier IN ('pro','enterprise')
+  AND OLD.plan_tier IS DISTINCT FROM NEW.plan_tier)
+EXECUTE FUNCTION private.ensure_default_hotel_outlet();
+
+-- Explicit grants keep the outlet stock ledger append-only for authenticated users.
+REVOKE DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.hotel_outlet_stock_levels FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.hotel_outlet_stock_movements FROM authenticated;
+REVOKE ALL ON public.hotel_outlet_stock_levels,
+  public.hotel_outlet_stock_movements FROM anon;
+
+-- Owner-driven tier changes are atomic and preserve prior invoice history.
+-- The new amount is used for future invoices; any current due invoice must be settled first.
+CREATE OR REPLACE FUNCTION public.billing_change_plan(
+  p_hotel uuid,
+  p_plan_tier text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_sub private.hotel_subscriptions%rowtype;
+  v_amount numeric(12,2);
+  v_mode text;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF p_plan_tier NOT IN ('starter','pro','enterprise') THEN
+    RAISE EXCEPTION 'invalid_subscription_plan' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT h.mode INTO v_mode
+  FROM public.hotels h
+  WHERE h.id = p_hotel AND h.owner_id = auth.uid()
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF p_plan_tier = 'starter' AND v_mode = 'hotel_and_tables' THEN
+    RAISE EXCEPTION 'subscription_property_type_not_included: Starter supports hotel-only or restaurant-only properties'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT * INTO v_sub
+  FROM private.hotel_subscriptions s
+  WHERE s.hotel_id = p_hotel
+  FOR UPDATE;
+  IF NOT FOUND OR v_sub.status NOT IN ('trial','active') THEN
+    RAISE EXCEPTION 'subscription_not_changeable' USING ERRCODE = '55000';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM private.billing_invoices i
+    WHERE i.hotel_id = p_hotel AND i.status = 'due'
+  ) THEN
+    RAISE EXCEPTION 'subscription_open_invoice_must_be_paid_before_plan_change'
+      USING ERRCODE = '55000';
+  END IF;
+
+  v_amount := CASE p_plan_tier
+    WHEN 'starter' THEN 1200
+    WHEN 'pro' THEN 2000
+    WHEN 'enterprise' THEN 2700
+  END;
+
+  UPDATE private.hotel_subscriptions
+  SET plan_tier = p_plan_tier,
+      amount_kes = v_amount,
+      note = coalesce(note,'') || CASE WHEN note IS NULL OR note = '' THEN '' ELSE E'\n' END
+             || 'Plan changed to ' || p_plan_tier || ' by owner on ' || now()::date::text,
+      updated_at = now()
+  WHERE hotel_id = p_hotel;
+
+  RETURN jsonb_build_object(
+    'hotel_id', p_hotel,
+    'plan_tier', p_plan_tier,
+    'amount_kes', v_amount,
+    'trial_ends_at', v_sub.trial_ends_at,
+    'effective_at', now()
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.billing_change_plan(uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.billing_change_plan(uuid,text) TO authenticated;
+
+-- Staff POS order creation is a tightly scoped RPC because the existing guest QR
+-- order table intentionally has no direct authenticated INSERT policy.
+CREATE OR REPLACE FUNCTION public.create_pos_order(
+  p_hotel uuid,
+  p_outlet uuid,
+  p_lines jsonb,
+  p_settlement_method text,
+  p_room_id uuid DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_tier text;
+  v_mode text;
+  v_is_owner boolean;
+  v_is_staff boolean;
+  v_item record;
+  v_line jsonb;
+  v_quantity integer;
+  v_lines jsonb := '[]'::jsonb;
+  v_total numeric(12,2) := 0;
+  v_line_total numeric(12,2);
+  v_order_id uuid := gen_random_uuid();
+  v_room_number text;
+  v_source text;
+  v_outlet_hotel uuid;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  SELECT h.owner_id = auth.uid(), h.mode
+  INTO v_is_owner, v_mode
+  FROM public.hotels h
+  WHERE h.id = p_hotel AND h.billing_blocked_at IS NULL
+    AND h.suspended_at IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'hotel_not_live' USING ERRCODE = '42501';
+  END IF;
+  SELECT EXISTS (
+    SELECT 1 FROM public.hotel_staff s
+    WHERE s.hotel_id = p_hotel AND s.auth_user_id = auth.uid()
+      AND s.active AND s.role IN ('Manager','Waiter','Reception')
+  ) INTO v_is_staff;
+  IF NOT coalesce(v_is_owner,false) AND NOT v_is_staff THEN
+    RAISE EXCEPTION 'pos_role_not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.hotel_is_live(p_hotel) THEN
+    RAISE EXCEPTION 'hotel_not_live' USING ERRCODE = '42501';
+  END IF;
+
+  v_tier := private.hotel_plan_tier(p_hotel);
+  IF v_tier = 'starter' THEN
+    RAISE EXCEPTION 'subscription_feature_not_included: pos'
+      USING ERRCODE = '23514';
+  END IF;
+  IF v_mode NOT IN ('hotel_and_tables','fast_food_only') THEN
+    RAISE EXCEPTION 'pos_not_enabled_for_property_type' USING ERRCODE = '23514';
+  END IF;
+  IF p_settlement_method NOT IN ('cash','mpesa','card','room_charge') THEN
+    RAISE EXCEPTION 'invalid_pos_settlement_method' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) < 1
+     OR jsonb_array_length(p_lines) > 100 THEN
+    RAISE EXCEPTION 'pos_order_requires_1_to_100_lines' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT o.hotel_id INTO v_outlet_hotel
+  FROM public.hotel_outlets o
+  WHERE o.id = p_outlet AND o.active;
+  IF v_outlet_hotel IS DISTINCT FROM p_hotel THEN
+    RAISE EXCEPTION 'pos_outlet_property_mismatch' USING ERRCODE = '23514';
+  END IF;
+
+  FOR v_line IN SELECT value FROM jsonb_array_elements(p_lines)
+  LOOP
+    IF jsonb_typeof(v_line) <> 'object'
+       OR coalesce(v_line ->> 'menu_item_id','') !~* '^[0-9a-f-]{36}$'
+       OR coalesce(v_line ->> 'quantity','') !~ '^[1-9][0-9]{0,2}$' THEN
+      RAISE EXCEPTION 'invalid_pos_order_line' USING ERRCODE = '22023';
+    END IF;
+    v_quantity := (v_line ->> 'quantity')::integer;
+    IF v_quantity > 50 THEN
+      RAISE EXCEPTION 'pos_quantity_limit_exceeded' USING ERRCODE = '22023';
+    END IF;
+    SELECT m.id, m.name, m.price, m.available
+    INTO v_item
+    FROM public.hotel_menu m
+    WHERE m.id = (v_line ->> 'menu_item_id')::uuid
+      AND m.hotel_id = p_hotel
+      AND m.available;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'pos_menu_item_unavailable_or_not_found' USING ERRCODE = '23503';
+    END IF;
+    v_line_total := round(v_item.price * v_quantity,2);
+    v_total := v_total + v_line_total;
+    v_lines := v_lines || jsonb_build_array(jsonb_build_object(
+      'menu_item_id', v_item.id,
+      'name', v_item.name,
+      'quantity', v_quantity,
+      'unit_price', v_item.price,
+      'line_total', v_line_total
+    ));
+  END LOOP;
+
+  IF p_settlement_method = 'room_charge' THEN
+    IF p_room_id IS NULL THEN
+      RAISE EXCEPTION 'room_charge_requires_room' USING ERRCODE = '23502';
+    END IF;
+    SELECT r.number INTO v_room_number
+    FROM public.hotel_rooms r
+    WHERE r.id = p_room_id AND r.hotel_id = p_hotel
+      AND r.status = 'Occupied';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'room_charge_requires_an_occupied_room'
+        USING ERRCODE = '23514';
+    END IF;
+    v_source := 'room_pos';
+  ELSE
+    IF p_room_id IS NOT NULL THEN
+      RAISE EXCEPTION 'room_id_not_allowed_for_non_room_charge'
+        USING ERRCODE = '22023';
+    END IF;
+    v_source := 'staff_pos';
+    v_room_number := 'POS';
+  END IF;
+
+  INSERT INTO public.hotel_orders
+    (id, hotel_id, table_id, table_code, items, total, source, outlet_id,
+     room_id, settlement_method, room_charge_status, payment_status)
+  VALUES
+    (v_order_id, p_hotel, NULL, v_room_number, v_lines, v_total, v_source,
+     p_outlet, p_room_id, p_settlement_method,
+     CASE WHEN v_source = 'room_pos' THEN 'posted' ELSE 'not_applicable' END,
+     'unpaid');
+
+  RETURN jsonb_build_object(
+    'order_id', v_order_id,
+    'total', v_total,
+    'source', v_source,
+    'settlement_method', p_settlement_method,
+    'room_charge_status', CASE WHEN v_source = 'room_pos' THEN 'posted' ELSE 'not_applicable' END,
+    'payment_status', 'unpaid',
+    'message', CASE WHEN v_source = 'room_pos'
+      THEN 'Order posted to the room-charge ledger; no payment was collected.'
+      ELSE 'Order recorded. Payment remains unverified and unpaid in iHotel.' END
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.create_pos_order(uuid,uuid,jsonb,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_pos_order(uuid,uuid,jsonb,text,uuid) TO authenticated;
