@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { plans, getPlan, canUseFeature, limitsFor } from '../subscription-plans.js';
-
-const root = new URL('../', import.meta.url);
+import planApi from '../subscription-plans.js';
+const { plans, getPlan, canUseFeature, limitsFor } = planApi;
 const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const landing = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261204090000_three_tier_subscriptions.sql', import.meta.url), 'utf8');
