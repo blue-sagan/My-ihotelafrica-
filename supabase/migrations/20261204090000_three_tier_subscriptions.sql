@@ -2221,7 +2221,7 @@ BEGIN
     FROM public.hotel_orders o
     WHERE o.hotel_id = p_hotel
       AND o.status <> 'Cancelled'
-      AND o.payment_status <> 'paid'
+      AND o.payment_status NOT IN ('paid','refunded')
     ORDER BY o.created_at DESC
     LIMIT 100
   ) x;
