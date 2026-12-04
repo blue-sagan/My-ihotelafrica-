@@ -9,7 +9,7 @@ async function render(mount,ctx){
  const root=document.getElementById(mount);if(!root)return;
  const {db,hotel,role,session}=ctx||{},properties=ctx?.properties||[];
  if(!db||!hotel?.id||!session?.user?.id){root.innerHTML='<section class="panel error">Workspace could not be verified.</section>';return}
- const owner=hotel.owner_id===session.user.id,manager=owner||role==='Manager',posAllowed=manager||role==='Waiter';
+ const owner=hotel.owner_id===session.user.id,manager=owner||role==='Admin'||role==='Manager',posAllowed=manager||role==='Waiter';
  if(!posAllowed){root.innerHTML='<section class="panel"><h2>Outlets &amp; POS</h2><p>Your role does not have POS access.</p></section>';return}
  let plan=hotel.plan_tier;
  if(owner){const p=await db.rpc('billing_my_status',{p_hotel:hotel.id});if(!p.error)plan=p.data?.plan_tier||plan}
