@@ -343,3 +343,10 @@ test('manual receipts expose only role-scoped, append-only receipt records', () 
   assert.match(migration, /private\.can_record_manual_payment\(p_hotel\)/);
   assert.match(migration, /pending_automated_payment_must_resolve_first/);
 });
+
+
+test('manual payment options exclude cancelled, paid, and refunded orders', () => {
+  const options = migration.slice(migration.lastIndexOf('CREATE OR REPLACE FUNCTION public.hotel_manual_payment_options'));
+  assert.match(options, /o\.status <> 'Cancelled'/);
+  assert.match(options, /o\.payment_status NOT IN \('paid','refunded'\)/);
+});
