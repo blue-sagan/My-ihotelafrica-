@@ -64,6 +64,10 @@ test('property-level tier and room/camera limits are synchronized and protected 
   assert.match(migration, /ADD COLUMN IF NOT EXISTS max_cameras/);
   assert.match(migration, /hotels_guard_plan_fields/);
   assert.match(migration, /hotel_subscription_plan_entitlements/);
+  assert.match(migration, /hotel_payment_intents_subscription_gate/);
+  assert.match(migration, /care_tasks_subscription_gate/);
+  assert.match(migration, /subscription_feature_not_included: automated_payments/);
+  assert.match(migration, /subscription_feature_not_included: housekeeping_tasks/);
   assert.match(migration, /v_limit := v_max_rooms/);
   assert.match(migration, /v_limit := v_max_cameras/);
   assert.match(migration, /IF v_limit = 0 AND coalesce\\(NEW\\.active,true\\)/);
