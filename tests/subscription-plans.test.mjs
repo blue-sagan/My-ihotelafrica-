@@ -248,7 +248,7 @@ test('resaving a grandfathered plan does not rewrite its legacy billed amount', 
 
 test('Starter UI keeps basic housekeeping but hides task creation and AI CCTV controls', () => {
   assert.match(careUi, /hotel\?\.plan_tier==='starter'/);
-  assert.match(careUi, /if\(form\)form\.remove\(\)/);
+  assert.match(careUi, /if\(form\)form\.hidden=true/);
   assert.match(floorUi, /!\['pro', 'enterprise'\]\.includes\(hotel\?\.plan_tier\)/);
   assert.match(floorUi, /up to 2 active feeds/);
 });
