@@ -497,18 +497,14 @@ async function loadReport(id){
   if(Number.isNaN(startDate.getTime())||Number.isNaN(endDate.getTime())){status.textContent='Choose valid dates.';return}
   endDate.setDate(endDate.getDate()+1);
   button.disabled=true;status.textContent='Preparing export…';
-  const [ordersResult,outletsResult]=await Promise.all([
-   db.from('hotel_orders').select('id,created_at,source,outlet_id,table_code,room_id,status,payment_status,settlement_method,room_charge_status,total,payment_reference,paid_at,items').eq('hotel_id',id).gte('created_at',startDate.toISOString()).lt('created_at',endDate.toISOString()).order('created_at').limit(5000),
-   db.from('hotel_outlets').select('id,name').eq('hotel_id',id)
-  ]);
-  if(ordersResult.error||outletsResult.error){status.textContent=(ordersResult.error||outletsResult.error).message||'Export failed.';button.disabled=false;return}
-  const outletMap=new Map((outletsResult.data||[]).map(x=>[x.id,x.name]));
+  const ordersResult=await db.rpc('enterprise_order_export',{p_hotel:id,p_from:startDate.toISOString(),p_to:endDate.toISOString()});
+  if(ordersResult.error){status.textContent=ordersResult.error.message||'Export failed.';button.disabled=false;return}
   const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
   const rows=[
    ['iHotel operational export — not a tax invoice or eTIMS submission'],
    ['Hotel',hotel.name,'Period',from+' to '+to],
    ['Order ID','Created at','Source','Outlet','Room / Table','Order status','Payment status','Tender method','Room-charge status','Amount KES','Payment reference','Paid at','Items JSON'],
-   ...(ordersResult.data||[]).map(o=>[o.id,o.created_at,o.source||'table_qr',outletMap.get(o.outlet_id)||'',o.source==='room_pos'?'Room '+(o.table_code||''):o.source==='staff_pos'?'Staff POS':'Table '+(o.table_code||''),o.status,o.payment_status,o.settlement_method,o.room_charge_status,Number(o.total||0).toFixed(2),o.payment_reference||'',o.paid_at||'',JSON.stringify(o.items||[])])
+   ...(ordersResult.data||[]).map(o=>[o.order_id,o.created_at,o.source,o.outlet_name,o.room_or_table,o.order_status,o.payment_status,o.settlement_method,o.room_charge_status,Number(o.amount_kes||0).toFixed(2),o.payment_reference||'',o.paid_at||'',JSON.stringify(o.items||[])])
   ];
   const csv='\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
