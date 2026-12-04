@@ -151,7 +151,7 @@ test('plan changes are owner-authorized, priced correctly and invoice-safe', () 
 });
 
 test('billing status can be queried per owned property for multi-property accounts', () => {
-  assert.match(migration, /billing_my_status\(p_hotel uuid DEFAULT NULL\)/);
+  assert.match(migration, /billing_my_status\(p_hotel uuid\)/);
   assert.match(migration, /not_authorized/);
   assert.match(migration, /WHERE h\.owner_id = auth\.uid\(\)/);
   assert.match(migration, /'properties', v_properties/);
