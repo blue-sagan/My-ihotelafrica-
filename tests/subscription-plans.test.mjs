@@ -6,6 +6,10 @@ const { plans, getPlan, canUseFeature, limitsFor } = planApi;
 const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const landing = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261204090000_three_tier_subscriptions.sql', import.meta.url), 'utf8');
+const seoWorker = readFileSync(new URL('../seo-worker.js', import.meta.url), 'utf8');
+const hotelOps = readFileSync(new URL('../hotel-operations.html', import.meta.url), 'utf8');
+const restaurantOps = readFileSync(new URL('../restaurant-operations.html', import.meta.url), 'utf8');
+const inventory = readFileSync(new URL('../inventory-management.html', import.meta.url), 'utf8');
 
 test('publishes the three monthly plans at the agreed KES prices', () => {
   assert.deepEqual(Object.values(plans).map(p => p.priceKes), [1200, 2000, 2700]);
@@ -52,4 +56,27 @@ test('setup and public pricing explain the three tiers and Pro trial', () => {
   assert.match(landing, /KES 1,200/);
   assert.match(landing, /KES 2,000/);
   assert.match(landing, /KES 2,700/);
+});
+
+test('property-level tier and room/camera limits are synchronized and protected in the database', () => {
+  assert.match(migration, /ALTER TABLE public\\.hotels[\\s\\S]*ADD COLUMN IF NOT EXISTS plan_tier/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS max_rooms/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS max_cameras/);
+  assert.match(migration, /hotels_guard_plan_fields/);
+  assert.match(migration, /hotel_subscription_plan_entitlements/);
+  assert.match(migration, /v_limit := v_max_rooms/);
+  assert.match(migration, /v_limit := v_max_cameras/);
+  assert.match(migration, /IF v_limit = 0 AND coalesce\\(NEW\\.active,true\\)/);
+});
+
+test('marketing pages and search schema publish the three tiers consistently', () => {
+  for (const page of [landing, hotelOps, restaurantOps, inventory]) {
+    assert.match(page, /KES 1,200/);
+    assert.match(page, /KES 2,000/);
+    assert.match(page, /KES 2,700/);
+    assert.match(page, /7-day Pro trial/);
+  }
+  assert.match(seoWorker, /AggregateOffer/);
+  assert.match(seoWorker, /KES 2,000/);
+  assert.match(seoWorker, /KES 2,700/);
 });
