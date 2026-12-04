@@ -38,3 +38,10 @@ test('GitHub deployment runs tests before deploying with protected secrets', () 
   assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
   assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
 });
+
+
+test('public software schema advertises the published Kenyan monthly subscription price', () => {
+  assert.match(worker, /"priceCurrency"\\s*:\\s*"KES"/);
+  assert.match(worker, /"price"\\s*:\\s*"1200"/);
+  assert.match(worker, /"availability"\\s*:\\s*"https:\\/\\/schema\\.org\\/InStock"/);
+});
