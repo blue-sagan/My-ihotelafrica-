@@ -1816,6 +1816,8 @@ AS $function$
 DECLARE
   v_h public.hotels%rowtype;
   v_days integer;
+  v_plan_tier text;
+  v_amount numeric(12,2);
 BEGIN
   PERFORM private.require_super_admin(p_reason, 15);
   v_days := least(greatest(coalesce(p_days,7),1),90);
@@ -1824,10 +1826,15 @@ BEGIN
     RAISE EXCEPTION 'hotel_not_found' USING ERRCODE = 'P0002';
   END IF;
 
+  SELECT s.plan_tier, s.amount_kes INTO v_plan_tier, v_amount
+  FROM private.hotel_subscriptions s WHERE s.hotel_id = p_hotel;
+  v_plan_tier := coalesce(v_plan_tier, 'pro');
+  v_amount := coalesce(v_amount, 2000);
+
   INSERT INTO private.hotel_subscriptions
     (hotel_id, status, amount_kes, plan_tier, next_due_at, trial_ends_at, started_at, note)
   VALUES
-    (p_hotel, 'trial', 2000, 'pro',
+    (p_hotel, 'trial', v_amount, v_plan_tier,
      now() + make_interval(days => v_days),
      now() + make_interval(days => v_days),
      now(), 'Pro trial granted by super admin')
@@ -1846,7 +1853,8 @@ BEGIN
   INSERT INTO private.billing_events (hotel_id, event, detail, actor_id)
   VALUES (p_hotel, 'trial_started', jsonb_build_object('days', v_days), auth.uid());
   RETURN jsonb_build_object('ok', true, 'hotel', v_h.name, 'days', v_days,
-    'trial_ends_at', now() + make_interval(days => v_days), 'plan_tier', 'pro');
+    'trial_ends_at', now() + make_interval(days => v_days),
+    'plan_tier', v_plan_tier, 'amount_kes', v_amount);
 END;
 $function$;
 
