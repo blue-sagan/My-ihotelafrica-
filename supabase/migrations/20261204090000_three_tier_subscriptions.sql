@@ -2661,7 +2661,7 @@ BEGIN
     RAISE EXCEPTION 'subscription_feature_not_included: staff_shifts'
       USING ERRCODE = '23514';
   END IF;
-  IF p_action NOT IN ('start','end') THEN
+  IF p_action IS NULL OR p_action NOT IN ('start','end') THEN
     RAISE EXCEPTION 'invalid_shift_action' USING ERRCODE = '22023';
   END IF;
   IF length(coalesce(p_note,'')) > 250 THEN
