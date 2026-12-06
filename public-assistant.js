@@ -7,7 +7,7 @@ style.textContent=`
 #ihotel-public-assistant *{box-sizing:border-box}
 #ihotel-public-assistant .ipa-toggle{width:60px;height:60px;border:1px solid #d5bc7d;border-radius:50%;background:#193d32;color:#f4dfad;box-shadow:0 8px 28px #102f2440;display:grid;place-items:center;cursor:pointer;font-size:24px}
 #ihotel-public-assistant .ipa-panel{position:absolute;right:0;bottom:72px;width:min(370px,calc(100vw - 28px));height:min(560px,calc(100dvh - 112px));min-height:360px;background:#fff;border:1px solid #dce5df;border-radius:18px;box-shadow:0 18px 55px #10221f38;display:flex;flex-direction:column;overflow:hidden}
-#ihotel-public-assistant .ipa-panel[hidden]{display:none}
+#ihotel-public-assistant .ipa-panel[hidden]{display:none}\nbody.workspace-mode #ihotel-public-assistant{display:none!important}
 #ihotel-public-assistant .ipa-head{padding:15px 17px;background:#193d32;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}
 #ihotel-public-assistant .ipa-head strong{display:block;font-size:15px}#ihotel-public-assistant .ipa-head small{display:block;color:#d7e3db;font-size:11px}
 #ihotel-public-assistant .ipa-close{border:0;background:transparent;color:#fff;font-size:24px;cursor:pointer}
