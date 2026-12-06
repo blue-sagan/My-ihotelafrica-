@@ -43,68 +43,7 @@ function htmlResponse(response, html) {
   headers.delete("ETag");
   return new Response(html, {status: response.status, statusText: response.statusText, headers});
 }
-const HOME_SCHEMA = "<script type=\"application/ld+json\">
-{
-  \"@context\": \"https://schema.org\",
-  \"@graph\": [
-    {
-      \"@type\": \"Organization\",
-      \"@id\": \"https://ihotel.melyqratech.site/#organization\",
-      \"name\": \"MUNYI FOUNDATION\",
-      \"url\": \"https://ihotel.melyqratech.site/\",
-      \"brand\": {
-        \"@type\": \"Brand\",
-        \"name\": \"iHotel\"
-      },
-      \"logo\": {
-        \"@type\": \"ImageObject\",
-        \"url\": \"https://ihotel.melyqratech.site/icons/icon-512.png\"
-      },
-      \"areaServed\": {
-        \"@type\": \"Country\",
-        \"name\": \"Kenya\"
-      }
-    },
-    {
-      \"@type\": \"WebSite\",
-      \"@id\": \"https://ihotel.melyqratech.site/#website\",
-      \"url\": \"https://ihotel.melyqratech.site/\",
-      \"name\": \"iHotel\",
-      \"inLanguage\": \"en-KE\",
-      \"publisher\": {
-        \"@id\": \"https://ihotel.melyqratech.site/#organization\"
-      }
-    },
-    {
-      \"@type\": \"SoftwareApplication\",
-      \"@id\": \"https://ihotel.melyqratech.site/#software\",
-      \"name\": \"iHotel\",
-      \"applicationCategory\": \"BusinessApplication\",
-      \"operatingSystem\": \"Web\",
-      \"url\": \"https://ihotel.melyqratech.site/\",
-      \"description\": \"Hotel and restaurant management software for hospitality teams in Kenya, including rooms, staff, stock, restaurant menus and QR table orders.\",
-      \"publisher\": {
-        \"@id\": \"https://ihotel.melyqratech.site/#organization\"
-      },
-      \"inLanguage\": \"en-KE\",
-      \"featureList\": [
-        \"Room and housekeeping operations\",
-        \"Restaurant menus and QR table orders\",
-        \"Stock and inventory management\",
-        \"Staff access and operational reporting\"
-      ],
-      \"offers\": {
-        \"@type\": \"Offer\",
-        \"price\": \"1200\",
-        \"priceCurrency\": \"KES\",
-        \"availability\": \"https://schema.org/InStock\",
-        \"url\": \"https://ihotel.melyqratech.site/#pricing\",
-        \"description\": \"KES 1,200 per hotel per month after a 7-day free trial. No setup fee and no per-order fee.\"
-      }
-    }
-  ]
-}
-</script>";
+const HOME_SCHEMA = "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Organization\",\n      \"@id\": \"https://ihotel.melyqratech.site/#organization\",\n      \"name\": \"MUNYI FOUNDATION\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"brand\": {\n        \"@type\": \"Brand\",\n        \"name\": \"iHotel\"\n      },\n      \"logo\": {\n        \"@type\": \"ImageObject\",\n        \"url\": \"https://ihotel.melyqratech.site/icons/icon-512.png\"\n      },\n      \"areaServed\": {\n        \"@type\": \"Country\",\n        \"name\": \"Kenya\"\n      }\n    },\n    {\n      \"@type\": \"WebSite\",\n      \"@id\": \"https://ihotel.melyqratech.site/#website\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"name\": \"iHotel\",\n      \"inLanguage\": \"en-KE\",\n      \"publisher\": {\n        \"@id\": \"https://ihotel.melyqratech.site/#organization\"\n      }\n    },\n    {\n      \"@type\": \"SoftwareApplication\",\n      \"@id\": \"https://ihotel.melyqratech.site/#software\",\n      \"name\": \"iHotel\",\n      \"applicationCategory\": \"BusinessApplication\",\n      \"operatingSystem\": \"Web\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"description\": \"Hotel and restaurant management software for hospitality teams in Kenya, including rooms, staff, stock, restaurant menus and QR table orders.\",\n      \"publisher\": {\n        \"@id\": \"https://ihotel.melyqratech.site/#organization\"\n      },\n      \"inLanguage\": \"en-KE\",\n      \"featureList\": [\n        \"Room and housekeeping operations\",\n        \"Restaurant menus and QR table orders\",\n        \"Stock and inventory management\",\n        \"Staff access and operational reporting\"\n      ],\n      \"offers\": {\n        \"@type\": \"Offer\",\n        \"price\": \"1200\",\n        \"priceCurrency\": \"KES\",\n        \"availability\": \"https://schema.org/InStock\",\n        \"url\": \"https://ihotel.melyqratech.site/#pricing\",\n        \"description\": \"KES 1,200 per hotel per month after a 7-day free trial. No setup fee and no per-order fee.\"\n      }\n    }\n  ]\n}\n</script>";
 
 const CHAT_SUPABASE_URL = 'https://uckdgzsfsrpjpskybwnp.supabase.co';
 const CHAT_SUPABASE_ANON_KEY = 'sb_publishable_rUSwlrWJxSXfRrrUaYOUhQ_2fURQ7I0';
@@ -210,7 +149,6 @@ async function handleChatAttachment(request, env) {
     headers: { ...cors, 'Content-Type': 'application/octet-stream', 'Content-Length': String(object.size), 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment' }
   });
 }
-
 
 const PUBLIC_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct";
 const PUBLIC_PRIVATE_DATA_PATTERN = /\b(guest|customer)\b.*\b(name|phone|email|details|record|list|data)\b|\b(room|reservation|booking|occupancy|check.?in|check.?out)\b.*\b(status|list|details|record|number|available|occupied|who|which)\b|\b(sales|revenue|profit|income|orders|stock|inventory|supplier|payroll|staff)\b.*\b(today|yesterday|this week|this month|for my hotel|at my hotel|report|figures|records|details|list|how much|which)\b|\b(show|fetch|retrieve|list|tell me|how many|what are) (my|our) (hotel|guest|room|reservation|sales|stock|staff|customer)|\bhotel_id\b/i;
