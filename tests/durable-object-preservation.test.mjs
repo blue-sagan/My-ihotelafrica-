@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const worker = readFileSync(new URL('../seo-worker.js', import.meta.url), 'utf8');
 const chatRoom = readFileSync(new URL('../chat-room.js', import.meta.url), 'utf8');
+const core = readFileSync(new URL('../seo-worker-core.js', import.meta.url), 'utf8');
 
 test('Cloudflare Worker continues exporting the existing ChatRoom Durable Object class', () => {
   assert.match(worker, /import\s+\{\s*ChatRoom\s*\}\s+from\s+['"]\.\/chat-room\.js['"]/);
@@ -16,4 +17,10 @@ test('ChatRoom retains ticket validation and WebSocket presence handlers', () =>
   assert.match(chatRoom, /expires_at/);
   assert.match(chatRoom, /webSocketMessage\(socket, message\)/);
   assert.match(chatRoom, /webSocketClose\(socket\)/);
+});
+
+test('the deployed request handler keeps routing authenticated chat requests to the Durable Object', () => {
+  assert.match(core, /env\.CHAT_ROOM\.idFromName/);
+  assert.match(core, /handleChatTicket\(request, env\)/);
+  assert.match(core, /handleChatSocket\(request, env\)/);
 });
