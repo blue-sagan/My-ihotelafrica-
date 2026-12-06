@@ -19,3 +19,12 @@ test('Google OAuth returns to the iHotel app and preserves Supabase session hand
 test('Google login is only offered on the normal sign-in screen', () => {
   assert.match(app, /!sign&&!reset/);
 });
+
+const careApp = await readFile(new URL('../app-care-preview.html', import.meta.url), 'utf8');
+
+test('alternate iHotel care app login also offers Google OAuth and returns to the canonical app', () => {
+  assert.match(careApp, /Continue with Google/);
+  assert.match(careApp, /signInWithOAuth\(\{provider:'google'/);
+  assert.match(careApp, /redirectTo:location\.origin\+'\/app\.html'/);
+  assert.match(careApp, /signInWithPassword\(\{email:identifier,password:d\.password\}\)/);
+});
