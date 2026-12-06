@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
 const ignored = readFileSync(new URL('../.assetsignore', import.meta.url), 'utf8');
 const worker = readFileSync(new URL('../seo-worker.js', import.meta.url), 'utf8');
+const core = readFileSync(new URL('../seo-worker-core.js', import.meta.url), 'utf8');
 const workflow = readFileSync(new URL('../.github/workflows/deploy-cloudflare.yml', import.meta.url), 'utf8');
 
 test('Cloudflare deploy targets the existing iHotel Worker and hostname', () => {
@@ -21,16 +22,26 @@ test('Cloudflare static assets preserve the production routing contract', () => 
   assert.equal(config.assets.not_found_handling, '404-page');
 });
 
-test('development, database and test files are excluded from public assets', () => {
-  for (const pattern of ['/tests/', '/supabase/', '/.github/', '/node_modules/', '/seo-worker.js']) {
+test('development, database, runtime and test files are excluded from public assets', () => {
+  for (const pattern of ['/tests/', '/supabase/', '/.github/', '/node_modules/', '/seo-worker.js', '/seo-worker-core.js', '/chat-room.js']) {
     assert.ok(ignored.includes(pattern), `Missing asset exclusion: ${pattern}`);
   }
 });
 
-test('deployed SEO middleware still proxies the static asset binding', () => {
-  assert.match(worker, /env\.ASSETS\.fetch\(request\)/);
-  assert.match(worker, /robots\.txt/);
-  assert.match(worker, /sitemap\.xml/);
+test('deployed SEO middleware still proxies static assets and serves SEO endpoints', () => {
+  assert.match(worker, /seo-worker-core\.js/);
+  assert.match(core, /env\.ASSETS\.fetch\(request\)/);
+  assert.match(core, /robots\.txt/);
+  assert.match(core, /sitemap\.xml/);
+});
+
+test('team chat runtime bindings and migration are preserved', () => {
+  assert.deepEqual(config.durable_objects.bindings, [{name:'CHAT_ROOM',class_name:'ChatRoom'}]);
+  assert.deepEqual(config.migrations, [{tag:'chat-v1',new_sqlite_classes:['ChatRoom']}]);
+  assert.deepEqual(config.r2_buckets, [{binding:'CHAT_ATTACHMENTS',bucket_name:'ihotel-chat-attachments'}]);
+  assert.match(core, /\/api\/chat\/presence\/ticket/);
+  assert.match(core, /\/api\/chat\/presence\/ws/);
+  assert.match(core, /\/api\/chat\/attachments/);
 });
 
 test('GitHub deployment runs tests before deploying with protected secrets', () => {
@@ -39,9 +50,8 @@ test('GitHub deployment runs tests before deploying with protected secrets', () 
   assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
 });
 
-
 test('public software schema advertises the published Kenyan monthly subscription price', () => {
-  assert.match(worker, /priceCurrency/);
-  assert.match(worker, /1200/);
-  assert.match(worker, /schema\.org\/InStock/);
+  assert.match(core, /priceCurrency/);
+  assert.match(core, /1200/);
+  assert.match(core, /schema\.org\/InStock/);
 });
