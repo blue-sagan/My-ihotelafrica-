@@ -26,4 +26,6 @@ jobs:
         run: npm test
 
       - name: Validate Cloudflare Worker syntax
-        run: node --check seo-worker.js
+        run: |
+          node --check seo-worker.js
+          node --check seo-worker-core.js
