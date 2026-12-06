@@ -1,5 +1,9 @@
 const INDEXNOW_KEY = "b050eaf5099644ee98df14fa194bca04";
-const ROBOTS = "User-agent: *\nAllow: /\n\nSitemap: https://ihotel.melyqratech.site/sitemap.xml\n";
+const ROBOTS = "User-agent: *
+Allow: /
+
+Sitemap: https://ihotel.melyqratech.site/sitemap.xml
+";
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ihotel.melyqratech.site/</loc></url>
@@ -43,7 +47,68 @@ function htmlResponse(response, html) {
   headers.delete("ETag");
   return new Response(html, {status: response.status, statusText: response.statusText, headers});
 }
-const HOME_SCHEMA = "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Organization\",\n      \"@id\": \"https://ihotel.melyqratech.site/#organization\",\n      \"name\": \"MUNYI FOUNDATION\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"brand\": {\n        \"@type\": \"Brand\",\n        \"name\": \"iHotel\"\n      },\n      \"logo\": {\n        \"@type\": \"ImageObject\",\n        \"url\": \"https://ihotel.melyqratech.site/icons/icon-512.png\"\n      },\n      \"areaServed\": {\n        \"@type\": \"Country\",\n        \"name\": \"Kenya\"\n      }\n    },\n    {\n      \"@type\": \"WebSite\",\n      \"@id\": \"https://ihotel.melyqratech.site/#website\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"name\": \"iHotel\",\n      \"inLanguage\": \"en-KE\",\n      \"publisher\": {\n        \"@id\": \"https://ihotel.melyqratech.site/#organization\"\n      }\n    },\n    {\n      \"@type\": \"SoftwareApplication\",\n      \"@id\": \"https://ihotel.melyqratech.site/#software\",\n      \"name\": \"iHotel\",\n      \"applicationCategory\": \"BusinessApplication\",\n      \"operatingSystem\": \"Web\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"description\": \"Hotel and restaurant management software for hospitality teams in Kenya, including rooms, staff, stock, restaurant menus and QR table orders.\",\n      \"publisher\": {\n        \"@id\": \"https://ihotel.melyqratech.site/#organization\"\n      },\n      \"inLanguage\": \"en-KE\",\n      \"featureList\": [\n        \"Room and housekeeping operations\",\n        \"Restaurant menus and QR table orders\",\n        \"Stock and inventory management\",\n        \"Staff access and operational reporting\"\n      ],\n      \"offers\": {\n        \"@type\": \"Offer\",\n        \"price\": \"1200\",\n        \"priceCurrency\": \"KES\",\n        \"availability\": \"https://schema.org/InStock\",\n        \"url\": \"https://ihotel.melyqratech.site/#pricing\",\n        \"description\": \"KES 1,200 per hotel per month after a 7-day free trial. No setup fee and no per-order fee.\"\n      }\n    }\n  ]\n}\n</script>";
+const HOME_SCHEMA = "<script type=\"application/ld+json\">
+{
+  \"@context\": \"https://schema.org\",
+  \"@graph\": [
+    {
+      \"@type\": \"Organization\",
+      \"@id\": \"https://ihotel.melyqratech.site/#organization\",
+      \"name\": \"MUNYI FOUNDATION\",
+      \"url\": \"https://ihotel.melyqratech.site/\",
+      \"brand\": {
+        \"@type\": \"Brand\",
+        \"name\": \"iHotel\"
+      },
+      \"logo\": {
+        \"@type\": \"ImageObject\",
+        \"url\": \"https://ihotel.melyqratech.site/icons/icon-512.png\"
+      },
+      \"areaServed\": {
+        \"@type\": \"Country\",
+        \"name\": \"Kenya\"
+      }
+    },
+    {
+      \"@type\": \"WebSite\",
+      \"@id\": \"https://ihotel.melyqratech.site/#website\",
+      \"url\": \"https://ihotel.melyqratech.site/\",
+      \"name\": \"iHotel\",
+      \"inLanguage\": \"en-KE\",
+      \"publisher\": {
+        \"@id\": \"https://ihotel.melyqratech.site/#organization\"
+      }
+    },
+    {
+      \"@type\": \"SoftwareApplication\",
+      \"@id\": \"https://ihotel.melyqratech.site/#software\",
+      \"name\": \"iHotel\",
+      \"applicationCategory\": \"BusinessApplication\",
+      \"operatingSystem\": \"Web\",
+      \"url\": \"https://ihotel.melyqratech.site/\",
+      \"description\": \"Hotel and restaurant management software for hospitality teams in Kenya, including rooms, staff, stock, restaurant menus and QR table orders.\",
+      \"publisher\": {
+        \"@id\": \"https://ihotel.melyqratech.site/#organization\"
+      },
+      \"inLanguage\": \"en-KE\",
+      \"featureList\": [
+        \"Room and housekeeping operations\",
+        \"Restaurant menus and QR table orders\",
+        \"Stock and inventory management\",
+        \"Staff access and operational reporting\"
+      ],
+      \"offers\": {
+        \"@type\": \"Offer\",
+        \"price\": \"1200\",
+        \"priceCurrency\": \"KES\",
+        \"availability\": \"https://schema.org/InStock\",
+        \"url\": \"https://ihotel.melyqratech.site/#pricing\",
+        \"description\": \"KES 1,200 per hotel per month after a 7-day free trial. No setup fee and no per-order fee.\"
+      }
+    }
+  ]
+}
+</script>";
 
 const CHAT_SUPABASE_URL = 'https://uckdgzsfsrpjpskybwnp.supabase.co';
 const CHAT_SUPABASE_ANON_KEY = 'sb_publishable_rUSwlrWJxSXfRrrUaYOUhQ_2fURQ7I0';
@@ -150,9 +215,30 @@ async function handleChatAttachment(request, env) {
   });
 }
 
+
+const PUBLIC_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const PUBLIC_PRIVATE_DATA_PATTERN = /\b(guest|customer)\b.*\b(name|phone|email|details|record|list|data)\b|\b(room|reservation|booking|occupancy|check.?in|check.?out)\b.*\b(status|list|details|record|number|available|occupied|who|which)\b|\b(sales|revenue|profit|income|orders|stock|inventory|supplier|payroll|staff)\b.*\b(today|yesterday|this week|this month|for my hotel|at my hotel|report|figures|records|details|list|how much|which)\b|\b(show|fetch|retrieve|list|tell me|how many|what are) (my|our) (hotel|guest|room|reservation|sales|stock|staff|customer)|\bhotel_id\b/i;
+async function handlePublicAssistant(request, env) {
+  if (request.method !== "POST") return chatJson({ error: "Method not allowed" }, 405);
+  let input;
+  try { input = await request.json(); } catch { return chatJson({ error: "Invalid request" }, 400); }
+  const message = typeof input?.message === "string" ? input.message.trim() : "";
+  if (!message || message.length > 1000) return chatJson({ error: "Please enter a question of up to 1,000 characters." }, 400);
+  if (PUBLIC_PRIVATE_DATA_PATTERN.test(message)) return chatJson({ answer: "I can help with general iHotel product information and customer care, but I cannot access or disclose private hotel information such as guest records, room or reservation details, sales, orders, stock, staff records or reports. Please sign in to your authorized workspace for private operational information." });
+  if (!env.AI || typeof env.AI.run !== "function") return chatJson({ error: "The AI service is not configured yet. Please contact ihotelke@gmail.com." }, 503);
+  const system = "You are iHotel's public AI customer-care assistant. Answer only general questions about the iHotel product, publicly described features, published pricing, getting started, general troubleshooting, and customer support. Public facts: iHotel is a hotel and restaurant management web app for Kenya; public pricing is KES 1,200 per hotel per month after a 7-day free trial, with no setup fee or per-order fee; support email is ihotelke@gmail.com and support phone/WhatsApp is +254 747 325 843; English and Swahili are supported. You have no access to hotel databases, accounts, guest records, rooms, reservations, transactions, sales, orders, inventory, suppliers, staff, payroll, reports, credentials, or sessions. Never claim to see, retrieve, change, or disclose hotel-specific data. If asked for such information or an action, politely refuse and direct the user to sign in to their authorized workspace or contact support. Never ask for passwords, tokens, guest personal data, or secrets. Do not invent capabilities or claim an action was completed. Be concise, helpful, and professional.";
+  try {
+    const result = await env.AI.run(PUBLIC_AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: message }], max_tokens: 320, temperature: 0.2 });
+    const answer = typeof result?.response === "string" ? result.response.trim() : "";
+    if (!answer) return chatJson({ error: "The assistant did not return a reply. Please try again." }, 502);
+    return chatJson({ answer });
+  } catch { return chatJson({ error: "The AI service is temporarily unavailable. Please try again or contact ihotelke@gmail.com." }, 503); }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/public-assistant') return handlePublicAssistant(request, env);
     if (url.pathname === '/api/chat/presence/ticket') return handleChatTicket(request, env);
     if (url.pathname === '/api/chat/presence/ws') return handleChatSocket(request, env);
     if (url.pathname === '/api/chat/attachments') return handleChatAttachment(request, env);
