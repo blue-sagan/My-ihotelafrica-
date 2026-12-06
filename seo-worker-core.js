@@ -150,10 +150,29 @@ async function handleChatAttachment(request, env) {
   });
 }
 
-export default {
+
+const PUBLIC_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const PUBLIC_PRIVATE_DATA_PATTERN = /\\b(guest|customer) (name|phone|email|details|record)|\\b(room|reservation|booking|occupancy|check.?in|check.?out) (status|list|details|record|number)|\\b(sales|revenue|profit|income|orders|stock|inventory|supplier|payroll|staff) (today|yesterday|this week|this month|for my hotel|at my hotel|report|figures|records)|\\b(show|fetch|retrieve|list|tell me) (my|our) (hotel|guest|room|reservation|sales|stock|staff|customer)|\\bhotel_id\\b/i;
+async function handlePublicAssistant(request, env) {
+  if (request.method !== "POST") return chatJson({ error: "Method not allowed" }, 405);
+  let input;
+  try { input = await request.json(); } catch { return chatJson({ error: "Invalid request" }, 400); }
+  const message = typeof input?.message === "string" ? input.message.trim() : "";
+  if (!message || message.length > 1000) return chatJson({ error: "Please enter a question of up to 1,000 characters." }, 400);
+  if (PUBLIC_PRIVATE_DATA_PATTERN.test(message)) return chatJson({ answer: "I can help with general iHotel product information and customer care, but I cannot access or disclose private hotel information such as guest records, room or reservation details, sales, orders, stock, staff records or reports. Please sign in to your authorized workspace for private operational information." });
+  if (!env.AI || typeof env.AI.run !== "function") return chatJson({ error: "The AI service is not configured yet. Please contact ihotelke@gmail.com." }, 503);
+  const system = "You are iHotel's public AI customer-care assistant. Answer only general questions about the iHotel product, publicly described features, published pricing, getting started, general troubleshooting, and customer support. Public facts: iHotel is a hotel and restaurant management web app for Kenya; public pricing is KES 1,200 per hotel per month after a 7-day free trial, with no setup fee or per-order fee; support email is ihotelke@gmail.com and support phone/WhatsApp is +254 747 325 843; English and Swahili are supported. You have no access to hotel databases, accounts, guest records, rooms, reservations, transactions, sales, orders, inventory, suppliers, staff, payroll, reports, credentials, or sessions. Never claim to see, retrieve, change, or disclose hotel-specific data. If asked for such information or an action, politely refuse and direct the user to sign in to their authorized workspace or contact support. Never ask for passwords, tokens, guest personal data, or secrets. Do not invent capabilities or claim an action was completed. Be concise, helpful, and professional.";
+  try {
+    const result = await env.AI.run(PUBLIC_AI_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: message }], max_tokens: 320, temperature: 0.2 });
+    const answer = typeof result?.response === "string" ? result.response.trim() : "";
+    if (!answer) return chatJson({ error: "The assistant did not return a reply. Please try again." }, 502);
+    return chatJson({ answer });
+  } catch { return chatJson({ error: "The AI service is temporarily unavailable. Please try again or contact ihotelke@gmail.com." }, 503); }
+}
+\nexport default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/chat/presence/ticket') return handleChatTicket(request, env);
+    if (url.pathname === '/api/public-assistant') return handlePublicAssistant(request, env);\n    if (url.pathname === '/api/chat/presence/ticket') return handleChatTicket(request, env);
     if (url.pathname === '/api/chat/presence/ws') return handleChatSocket(request, env);
     if (url.pathname === '/api/chat/attachments') return handleChatAttachment(request, env);
     if (request.method === "GET" || request.method === "HEAD") {
