@@ -962,19 +962,6 @@ form.onsubmit=async e=>{e.preventDefault();if(pending||!orderingEnabled)return;l
 ownPasswordButton.onclick=()=>{app.innerHTML=`<section class="panel auth"><h1>Change my password</h1><p class="muted">Choose a new password for your own account.</p><form id="own-password">${field('New password','new_password','password','required minlength="8" autocomplete="new-password"')}${field('Confirm new password','confirm_password','password','required minlength="8" autocomplete="new-password"')}<div id="password-error" class="error" role="status"></div><div class="actions"><button class="primary" type="submit">Change password</button><button id="back-to-workspace" type="button">Back</button></div></form></section>`;document.getElementById('own-password').onsubmit=changeOwnPassword;document.getElementById('back-to-workspace').onclick=()=>load()};
 out.onclick=async()=>{await releasePushOnSignOut();if(teamChatShortcut)teamChatShortcut.hidden=true;await db.auth.signOut();session=null;hotel=null;role='Admin';tab='overview';if(autoRefreshTimer)clearInterval(autoRefreshTimer);autoRefreshTimer=null;stopNotifications();authPage()};if(!window.supabase){app.innerHTML='<div class="panel error">The authentication library could not load. Check your connection and open this app on Netlify.</div>'}else{db=window.supabase.createClient(URL_BASE,PUBLIC_KEY);db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')passwordPage()});let tableId=new URLSearchParams(location.search).get('table');if(tableId){if(/^[0-9a-f-]{36}$/i.test(tableId))guestPage(tableId);else app.innerHTML='<div class="panel">Invalid table link.</div>'}else if(location.hash.includes('type=recovery'))setTimeout(passwordPage,200);else load()}
 </script><script defer src="/admin-backgrounds.js"></script><script defer src="/productos-badge.js"></script>
-<script defer src="/support-widget.js"></script>
-<script>
-(function () {
-  if (document.querySelector('[data-melyqra-support]')) return;
-  var link = document.createElement('a');
-  link.href = 'https://support.melyqratech.site';
-  link.textContent = 'Help & Support';
-  link.setAttribute('data-melyqra-support', '');
-  link.setAttribute('aria-label', 'Open Melyqra Tech Support Centre');
-  link.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483000;display:inline-flex;align-items:center;gap:9px;padding:12px 17px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#102c43;color:#fff;font:600 14px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,.22);';
-  link.addEventListener('mouseenter', function(){link.style.background='#174663';});
-  link.addEventListener('mouseleave', function(){link.style.background='#102c43';});
-  document.body.appendChild(link);
-})();
-</script>
-</body></html>
+
+
+<script defer src="/public-assistant.js"></script>\n</body></html>
