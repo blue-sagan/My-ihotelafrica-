@@ -16,3 +16,5 @@
 /seo-worker.js
 /wrangler.jsonc
 /.assetsignore
+/chat-room.js
+/seo-worker-core.js
