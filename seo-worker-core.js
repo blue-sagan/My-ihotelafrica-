@@ -152,7 +152,7 @@ async function handleChatAttachment(request, env) {
 
 
 const PUBLIC_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct";
-const PUBLIC_PRIVATE_DATA_PATTERN = /\\b(guest|customer) (name|phone|email|details|record)|\\b(room|reservation|booking|occupancy|check.?in|check.?out) (status|list|details|record|number)|\\b(sales|revenue|profit|income|orders|stock|inventory|supplier|payroll|staff) (today|yesterday|this week|this month|for my hotel|at my hotel|report|figures|records)|\\b(show|fetch|retrieve|list|tell me) (my|our) (hotel|guest|room|reservation|sales|stock|staff|customer)|\\bhotel_id\\b/i;
+const PUBLIC_PRIVATE_DATA_PATTERN = /\\b(guest|customer)\\b.*\\b(name|phone|email|details|record|list|data)\\b|\\b(room|reservation|booking|occupancy|check.?in|check.?out)\\b.*\\b(status|list|details|record|number|available|occupied|who|which)\\b|\\b(sales|revenue|profit|income|orders|stock|inventory|supplier|payroll|staff)\\b.*\\b(today|yesterday|this week|this month|for my hotel|at my hotel|report|figures|records|details|list|how much|which)\\b|\\b(show|fetch|retrieve|list|tell me|how many|what are) (my|our) (hotel|guest|room|reservation|sales|stock|staff|customer)|\\bhotel_id\\b/i;
 async function handlePublicAssistant(request, env) {
   if (request.method !== "POST") return chatJson({ error: "Method not allowed" }, 405);
   let input;
