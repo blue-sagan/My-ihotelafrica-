@@ -1,3 +1,5 @@
+import { ChatRoom } from './chat-room.js';
+
 const INDEXNOW_KEY = "b050eaf5099644ee98df14fa194bca04";
 const ROBOTS = "User-agent: *\nAllow: /\n\nSitemap: https://ihotel.melyqratech.site/sitemap.xml\n";
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
@@ -86,3 +88,5 @@ export default {
     return htmlResponse(response, html);
   }
 };
+
+export { ChatRoom };
