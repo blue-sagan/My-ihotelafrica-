@@ -1,5 +1,9 @@
 const INDEXNOW_KEY = "b050eaf5099644ee98df14fa194bca04";
-const ROBOTS = "User-agent: *\nAllow: /\n\nSitemap: https://ihotel.melyqratech.site/sitemap.xml\n";
+const ROBOTS = "User-agent: *
+Allow: /
+
+Sitemap: https://ihotel.melyqratech.site/sitemap.xml
+";
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ihotel.melyqratech.site/</loc></url>
@@ -43,7 +47,68 @@ function htmlResponse(response, html) {
   headers.delete("ETag");
   return new Response(html, {status: response.status, statusText: response.statusText, headers});
 }
-const HOME_SCHEMA = "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@graph\": [\n    {\n      \"@type\": \"Organization\",\n      \"@id\": \"https://ihotel.melyqratech.site/#organization\",\n      \"name\": \"MUNYI FOUNDATION\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"brand\": {\n        \"@type\": \"Brand\",\n        \"name\": \"iHotel\"\n      },\n      \"logo\": {\n        \"@type\": \"ImageObject\",\n        \"url\": \"https://ihotel.melyqratech.site/icons/icon-512.png\"\n      },\n      \"areaServed\": {\n        \"@type\": \"Country\",\n        \"name\": \"Kenya\"\n      }\n    },\n    {\n      \"@type\": \"WebSite\",\n      \"@id\": \"https://ihotel.melyqratech.site/#website\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"name\": \"iHotel\",\n      \"inLanguage\": \"en-KE\",\n      \"publisher\": {\n        \"@id\": \"https://ihotel.melyqratech.site/#organization\"\n      }\n    },\n    {\n      \"@type\": \"SoftwareApplication\",\n      \"@id\": \"https://ihotel.melyqratech.site/#software\",\n      \"name\": \"iHotel\",\n      \"applicationCategory\": \"BusinessApplication\",\n      \"operatingSystem\": \"Web\",\n      \"url\": \"https://ihotel.melyqratech.site/\",\n      \"description\": \"Hotel and restaurant management software for hospitality teams in Kenya, including rooms, staff, stock, restaurant menus and QR table orders.\",\n      \"publisher\": {\n        \"@id\": \"https://ihotel.melyqratech.site/#organization\"\n      },\n      \"inLanguage\": \"en-KE\",\n      \"featureList\": [\n        \"Room and housekeeping operations\",\n        \"Restaurant menus and QR table orders\",\n        \"Stock and inventory management\",\n        \"Staff access and operational reporting\"\n      ],\n      \"offers\": {\n        \"@type\": \"Offer\",\n        \"price\": \"1200\",\n        \"priceCurrency\": \"KES\",\n        \"availability\": \"https://schema.org/InStock\",\n        \"url\": \"https://ihotel.melyqratech.site/#pricing\",\n        \"description\": \"KES 1,200 per hotel per month after a 7-day free trial. No setup fee and no per-order fee.\"\n      }\n    }\n  ]\n}\n</script>";
+const HOME_SCHEMA = "<script type=\"application/ld+json\">
+{
+  \"@context\": \"https://schema.org\",
+  \"@graph\": [
+    {
+      \"@type\": \"Organization\",
+      \"@id\": \"https://ihotel.melyqratech.site/#organization\",
+      \"name\": \"MUNYI FOUNDATION\",
+      \"url\": \"https://ihotel.melyqratech.site/\",
+      \"brand\": {
+        \"@type\": \"Brand\",
+        \"name\": \"iHotel\"
+      },
+      \"logo\": {
+        \"@type\": \"ImageObject\",
+        \"url\": \"https://ihotel.melyqratech.site/icons/icon-512.png\"
+      },
+      \"areaServed\": {
+        \"@type\": \"Country\",
+        \"name\": \"Kenya\"
+      }
+    },
+    {
+      \"@type\": \"WebSite\",
+      \"@id\": \"https://ihotel.melyqratech.site/#website\",
+      \"url\": \"https://ihotel.melyqratech.site/\",
+      \"name\": \"iHotel\",
+      \"inLanguage\": \"en-KE\",
+      \"publisher\": {
+        \"@id\": \"https://ihotel.melyqratech.site/#organization\"
+      }
+    },
+    {
+      \"@type\": \"SoftwareApplication\",
+      \"@id\": \"https://ihotel.melyqratech.site/#software\",
+      \"name\": \"iHotel\",
+      \"applicationCategory\": \"BusinessApplication\",
+      \"operatingSystem\": \"Web\",
+      \"url\": \"https://ihotel.melyqratech.site/\",
+      \"description\": \"Hotel and restaurant management software for hospitality teams in Kenya, including rooms, staff, stock, restaurant menus and QR table orders.\",
+      \"publisher\": {
+        \"@id\": \"https://ihotel.melyqratech.site/#organization\"
+      },
+      \"inLanguage\": \"en-KE\",
+      \"featureList\": [
+        \"Room and housekeeping operations\",
+        \"Restaurant menus and QR table orders\",
+        \"Stock and inventory management\",
+        \"Staff access and operational reporting\"
+      ],
+      \"offers\": {
+        \"@type\": \"Offer\",
+        \"price\": \"1200\",
+        \"priceCurrency\": \"KES\",
+        \"availability\": \"https://schema.org/InStock\",
+        \"url\": \"https://ihotel.melyqratech.site/#pricing\",
+        \"description\": \"KES 1,200 per hotel per month after a 7-day free trial. No setup fee and no per-order fee.\"
+      }
+    }
+  ]
+}
+</script>";
 
 const CHAT_SUPABASE_URL = 'https://uckdgzsfsrpjpskybwnp.supabase.co';
 const CHAT_SUPABASE_ANON_KEY = 'sb_publishable_rUSwlrWJxSXfRrrUaYOUhQ_2fURQ7I0';
@@ -169,10 +234,12 @@ async function handlePublicAssistant(request, env) {
     return chatJson({ answer });
   } catch { return chatJson({ error: "The AI service is temporarily unavailable. Please try again or contact ihotelke@gmail.com." }, 503); }
 }
-\nexport default {
+
+export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/public-assistant') return handlePublicAssistant(request, env);\n    if (url.pathname === '/api/chat/presence/ticket') return handleChatTicket(request, env);
+    if (url.pathname === '/api/public-assistant') return handlePublicAssistant(request, env);
+    if (url.pathname === '/api/chat/presence/ticket') return handleChatTicket(request, env);
     if (url.pathname === '/api/chat/presence/ws') return handleChatSocket(request, env);
     if (url.pathname === '/api/chat/attachments') return handleChatAttachment(request, env);
     if (request.method === "GET" || request.method === "HEAD") {
