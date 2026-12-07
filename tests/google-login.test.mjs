@@ -35,6 +35,6 @@ test('Google is the visually primary sign-in action and appears before alternate
   const credentialStart = app.indexOf('<form id="auth">');
   assert.ok(googleStart >= 0 && credentialStart > googleStart, 'Google action must appear before the credential form');
   assert.match(app, /class="google-login primary"/);
-  assert.match(app, /Use email or staff username instead/);
+  assert.match(app, /OR USE EMAIL OR STAFF USERNAME/);
   assert.match(app, /\.auth #google-login-wrap:not\(\[hidden\]\)\+form button\.primary/);
 });
