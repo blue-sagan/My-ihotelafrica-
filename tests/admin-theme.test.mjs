@@ -62,7 +62,7 @@ test('platform console retains audit and multi-factor security affordances', () 
 
 test('the new admin stylesheet is included in the offline asset cache', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ihotel-static-v25/);
+  assert.match(sw, /ihotel-static-v27/);
   assert.match(sw, /['\"]\/admin-backgrounds\.css['\"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);

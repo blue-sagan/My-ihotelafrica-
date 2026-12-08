@@ -1022,7 +1022,7 @@
     var search = $('sa-search');
     if (search) {
       var go = function () { SA.search = search.value.trim(); SA.offset = 0; refresh(); };
-      search.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+      search.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); go(); } };
       var sgo = $('sa-search-go'); if (sgo) sgo.onclick = go;
       var scl = $('sa-search-clear');
       if (scl) scl.onclick = function () { SA.search = ''; SA.offset = 0; refresh(); };
@@ -1035,7 +1035,7 @@
     var accountSearch = $('sa-account-search');
     if (accountSearch) {
       var ago = function () { SA.search = accountSearch.value.trim(); SA.offset = 0; refresh(); };
-      accountSearch.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ago(); } };
+      accountSearch.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); ago(); } };
       var asg = $('sa-account-search-go'); if (asg) asg.onclick = ago;
     }
     var aprev = $('sa-acc-prev');
