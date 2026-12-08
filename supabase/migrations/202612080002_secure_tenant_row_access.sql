@@ -31,7 +31,7 @@ BEGIN
   ] LOOP
     EXECUTE format('DROP POLICY IF EXISTS hotel_live_all ON public.%I', table_name);
     EXECUTE format(
-      'CREATE POLICY hotel_live_all ON public.%I AS PERMISSIVE FOR ALL TO authenticated
+      'CREATE POLICY hotel_live_all ON public.%I AS RESTRICTIVE FOR ALL TO authenticated
        USING (
          (private.hotel_is_live(hotel_id) AND (%s))
          OR private.billing_owner_read(hotel_id)

@@ -45,6 +45,7 @@ test('hotel live row policies require an active tenant member or the hotel owner
   assert.match(tenantPolicyMigration, /private\.staff_has_role\(hotel_id\)/);
   assert.match(tenantPolicyMigration, /h\.owner_id\s*=\s*\(select auth\.uid\(\)\)/);
   assert.match(tenantPolicyMigration, /private\.billing_owner_read\(hotel_id\)/);
+  assert.match(tenantPolicyMigration, /create policy hotel_live_all on public\.%i as restrictive for all/);
   assert.match(tenantPolicyMigration, /with check\s*\(\s*private\.hotel_is_live\(hotel_id\) and/);
 });
 
