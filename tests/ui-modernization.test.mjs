@@ -21,6 +21,16 @@ test('public landing page uses the shared, scoped hospitality visual system', ()
   assert.match(serviceWorker, /'\/tailadmin-ihotel\.css'/);
 });
 
+test('app downloads live on their own page and are removed from the landing hero', async () => {
+  const downloads = await readFile(new URL('../downloads.html', import.meta.url), 'utf8');
+  assert.match(landing, /href="\/downloads\.html"/);
+  assert.doesNotMatch(landing, /href="\/downloads\/ihotel-(?:preview\.apk|windows-preview\.exe)"/);
+  assert.match(downloads, /href="\/downloads\/ihotel-preview\.apk"/);
+  assert.match(downloads, /href="\/downloads\/ihotel-windows-preview\.exe"/);
+  assert.match(downloads, /Android 6 or later/);
+  assert.match(downloads, /WebView2 Runtime/);
+});
+
 test('ProductOS badge is removed from every page', async () => {
   const files = (await readdir(new URL('../', import.meta.url))).filter(file => file.endsWith('.html'));
   for (const file of files) {
