@@ -243,15 +243,6 @@ body:not(.workspace-mode) #app :is(a, button, summary, input, select, textarea):
   border-radius: 12px;
 }
 
-/* Keep the builder attribution in document flow so it cannot cover app controls. */
-#productos-badge {
-  position: static !important;
-  inset: auto !important;
-  width: fit-content;
-  margin: 12px 16px 18px auto;
-  animation: none !important;
-}
-
 /* Authentication keeps the existing Supabase form and Google action. */
 .auth {
   width: min(100%, 540px);
@@ -515,5 +506,57 @@ body:not(.workspace-mode) #app :is(a, button, summary, input, select, textarea):
 @media (prefers-reduced-motion: reduce) {
   .public-landing .button {
     transition: none;
+  }
+}
+
+.ihotel-pay-account,
+.ihotel-pay-panel {
+  min-width: 0;
+  margin: 16px 0;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--ih-brand-line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ihotel-pay-account legend,
+.ihotel-pay-panel h3 {
+  padding: 0 6px;
+  color: var(--ih-brand-forest);
+  font: 22px/1.25 Georgia, serif;
+}
+
+.ihotel-pay-toggle,
+.ihotel-pay-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0;
+  line-height: 1.55;
+}
+
+.ihotel-pay-toggle input,
+.ihotel-pay-confirm input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: var(--ih-brand-emerald);
+}
+
+.ihotel-pay-panel #ihotel-pay-status {
+  min-height: 24px;
+  color: var(--ih-brand-forest);
+}
+
+.ihotel-pay-panel #ihotel-pay-check {
+  min-height: 44px;
+}
+
+@media (max-width: 500px) {
+  .ihotel-pay-account,
+  .ihotel-pay-panel {
+    margin-inline: -4px;
+    padding: 16px 14px;
   }
 }

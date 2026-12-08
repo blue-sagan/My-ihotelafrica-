@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 const landing = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const app = await readFile(new URL('../app.html', import.meta.url), 'utf8');
+const paymentUi = await readFile(new URL('../payment-ui.js', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../tailadmin-ihotel.css', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const privacy = await readFile(new URL('../privacy.html', import.meta.url), 'utf8');
@@ -11,14 +12,37 @@ const privacy = await readFile(new URL('../privacy.html', import.meta.url), 'utf
 test('public landing page uses the shared, scoped hospitality visual system', () => {
   assert.match(landing, /<body class="public-landing">/);
   assert.match(landing, /href="\/tailadmin-ihotel\.css"/);
-  assert.match(landing, /src="\/public\/productos-badge\.js"/);
   assert.match(styles, /--ih-brand-forest:\s*#142c25/i);
   assert.match(styles, /--ih-brand-champagne:\s*#d4b579/i);
   assert.match(styles, /\.public-landing\s+\.hero-grid/);
   assert.match(styles, /\.public-landing\s+\.hero h1\s*\{[^}]*font-size:\s*clamp\(42px,\s*3\.8vw,\s*54px\)/s);
-  assert.match(styles, /#productos-badge\s*\{[^}]*position:\s*static\s*!important/s);
-  assert.match(serviceWorker, /ihotel-static-v27/);
+  assert.doesNotMatch(styles, /productos-badge/i);
+  assert.match(serviceWorker, /ihotel-static-v29/);
   assert.match(serviceWorker, /'\/tailadmin-ihotel\.css'/);
+});
+
+test('ProductOS badge is removed from every page', async () => {
+  const files = (await readdir(new URL('../', import.meta.url))).filter(file => file.endsWith('.html'));
+  for (const file of files) {
+    const html = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(html, /productos-badge|ProductOS/i, `${file} should not load or show the ProductOS badge`);
+  }
+});
+
+test('iHotel Pay uses guest scoped tokens and server verified M-Pesa payment status', () => {
+  assert.match(app, /src="payment-ui\.js"/);
+  assert.match(app, /p_guest_token_hash=await IHotelPay\.hashGuestToken/);
+  assert.match(app, /paymentOptions=Array\.isArray\(data\.payment_options\)/);
+  assert.match(paymentUi, /crypto\.getRandomValues\(new Uint8Array\(32\)\)/);
+  assert.match(paymentUi, /crypto\.subtle\.digest\('SHA-256'/);
+  assert.match(paymentUi, /functions\.invoke\('payment-start'/);
+  assert.match(paymentUi, /functions\.invoke\('payment-status'/);
+  assert.match(paymentUi, /Approve the amount shown on your phone/);
+  assert.match(paymentUi, /Payment confirmed/);
+  assert.doesNotMatch(paymentUi, /localStorage|sessionStorage/);
+  assert.match(paymentUi, /connection_mode:\s*'daraja'/);
+  assert.match(paymentUi, /live_confirm/);
+  assert.match(paymentUi, /credentials are not displayed/i);
 });
 
 test('authentication and restaurant ordering remain the existing live Supabase flows', () => {
@@ -31,6 +55,8 @@ test('authentication and restaurant ordering remain the existing live Supabase f
   assert.match(app, /db\.rpc\('billing_my_status'/);
   assert.match(app, /id="guest-order"/);
   assert.match(app, /id="checkout"/);
+  assert.match(app, /checkoutUrl\.hostname!==\s*'checkout\.paystack\.com'/);
+  assert.match(app, /crypto\.getRandomValues\(new Uint8Array\(16\)\)/);
   assert.match(styles, /\.auth\s*\{/);
   assert.match(styles, /\.guest-menu\s*\{/);
 });
