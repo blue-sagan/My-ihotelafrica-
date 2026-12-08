@@ -82,7 +82,7 @@
   }
 
   function section(title, rows, kind, options) {
-    const sorted = [...rows].sort((a, b) => (SIGNAL_ORDER[a.signal] ?? 9) - (SIGNAL_ORDER[b.signal] ?? 9));
+    const sorted = rows.toSorted((a, b) => (SIGNAL_ORDER[a.signal] ?? 9) - (SIGNAL_ORDER[b.signal] ?? 9));
     const attention = sorted.filter((r) => r.signal === 'talk' || r.signal === 'watch').length;
     return `<section class="panel att-section" aria-labelledby="att-h-${kind}">
       <h3 id="att-h-${kind}">${escHtml(title)}</h3>
@@ -213,7 +213,7 @@
       <p class="muted" id="att-note-status" role="status"></p>
     </section>`;
     mount.scrollIntoView({ block: 'nearest' });
-    document.getElementById('att-note-cancel').onclick = () => { mount.innerHTML = ''; };
+    document.getElementById('att-note-cancel').onclick = () => { mount.replaceChildren(); };
     document.getElementById('att-note-send').onclick = async () => {
       const body = document.getElementById('att-note-body').value.trim();
       const status = document.getElementById('att-note-status');

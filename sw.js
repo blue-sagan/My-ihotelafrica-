@@ -1,5 +1,5 @@
 /* Cache only public app assets. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v25';
+const CACHE = 'ihotel-static-v29';
 const STATIC = ['/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js', '/assets/backgrounds/hotel-rotation.webp', '/offline.html', '/qrcode.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png'];
 self.addEventListener('install', event => {
   // Cloudflare serves this site with ".html" dropped from URLs, so a request for

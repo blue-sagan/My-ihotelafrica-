@@ -323,7 +323,7 @@ async function show(name) {
   document.querySelectorAll('[data-fixture]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.fixture === name));
   });
-  root.innerHTML = '';
+  root.replaceChildren();
   await mountDistributionPanel({ db: stubDb(), hotelId: HOTEL, root });
 }
 
@@ -333,6 +333,6 @@ document.querySelectorAll('[data-fixture]').forEach((button) => {
 
 show('empty');
 </script>
-<script defer src="/productos-badge.js"></script>
+
 </body>
 </html>
