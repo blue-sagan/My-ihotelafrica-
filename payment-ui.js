@@ -35,44 +35,44 @@
     <div class="field"><label for="pay-${type}-${name}">${label}</label>
       <input id="pay-${type}-${name}" data-pay-field="${name}" type="${inputType}" value="${esc(value)}" maxlength="${name === 'business_shortcode' || name === 'till_number' ? '12' : '250'}" ${extra}></div>`;
 
-  function accountPanel(type, label, account) {
+  function accountPanel(type, label, account, draft = {}) {
     const existing = account || {};
     const sandbox = existing.environment === 'sandbox';
-    const checked = !sandbox && (existing.enabled === true || existing.enabled === 1 || existing.enabled === 'true');
+    const values = { ...existing, ...draft };
     return `<fieldset class="ihotel-pay-account" data-pay-account="${type}">
       <legend>${label}</legend>
-      <label class="ihotel-pay-toggle"><input data-pay-enabled type="checkbox" ${checked ? 'checked' : ''}> Accept M-Pesa payments to this ${label.toLowerCase()}</label>
-      ${accountField(type, 'Daraja business shortcode', 'business_shortcode', existing.business_shortcode || '', 'text', 'inputmode="numeric" autocomplete="off"')}
-      ${type === 'till' ? accountField(type, 'Customer-facing Buy Goods Till number', 'till_number', existing.till_number || '', 'text', 'inputmode="numeric" autocomplete="off"') : ''}
+      ${accountField(type, 'Daraja business shortcode', 'business_shortcode', values.business_shortcode || '', 'text', 'inputmode="numeric" autocomplete="off"')}
+      ${type === 'till' ? accountField(type, 'Customer-facing Buy Goods Till number', 'till_number', values.till_number || '', 'text', 'inputmode="numeric" autocomplete="off"') : ''}
       <p class="muted">${sandbox ? 'This account is currently sandbox-only. Re-enter live Daraja credentials before enabling real payments.' : existing.credentials_configured ? 'Credentials are saved securely. Leave the fields blank to keep them.' : 'Enter the Daraja credentials for this merchant account.'}</p>
-      ${accountField(type, 'Daraja consumer key', 'consumer_key', '', 'password', 'autocomplete="off" spellcheck="false"')}
-      ${accountField(type, 'Daraja consumer secret', 'consumer_secret', '', 'password', 'autocomplete="off" spellcheck="false"')}
-      ${accountField(type, 'Daraja passkey', 'passkey', '', 'password', 'autocomplete="off" spellcheck="false"')}
+      ${accountField(type, 'Daraja consumer key', 'consumer_key', values.consumer_key || '', 'password', 'autocomplete="off" spellcheck="false"')}
+      ${accountField(type, 'Daraja consumer secret', 'consumer_secret', values.consumer_secret || '', 'password', 'autocomplete="off" spellcheck="false"')}
+      ${accountField(type, 'Daraja passkey', 'passkey', values.passkey || '', 'password', 'autocomplete="off" spellcheck="false"')}
       <p class="muted">Live payments send a real M-Pesa request to a guest’s phone. Verify that this is your hotel’s merchant account before enabling it.</p>
     </fieldset>`;
   }
 
-  function readAccounts(form, saved) {
-    return ['paybill', 'till'].flatMap((type) => {
+  function readAccounts(form, saved, selectedType) {
+    const paymentsEnabled = form.elements.payments_enabled.checked;
+    const accountTypes = [selectedType, ...saved.map((account) => account.account_type).filter((type) => type !== selectedType)];
+    return [...new Set(accountTypes)].flatMap((type) => {
       const group = form.querySelector(`[data-pay-account="${type}"]`);
       const previous = saved.find((account) => account.account_type === type);
-      const value = (name) => group.querySelector(`[data-pay-field="${name}"]`)?.value.trim() || '';
-      const enabled = group.querySelector('[data-pay-enabled]').checked;
+      const value = (name) => type === selectedType ? group?.querySelector(`[data-pay-field="${name}"]`)?.value.trim() || '' : '';
       const businessShortcode = value('business_shortcode');
-      const tillNumber = type === 'till' ? value('till_number') : '';
+      const tillNumber = type === 'till' ? (type === selectedType ? value('till_number') : previous?.till_number || '') : '';
       const credentials = {
         consumer_key: value('consumer_key'),
         consumer_secret: value('consumer_secret'),
         passkey: value('passkey'),
       };
       const provided = Object.values(credentials).some(Boolean);
-      if (!previous && !enabled && !businessShortcode && !tillNumber && !provided) return [];
+      if (!previous && !businessShortcode && !tillNumber && !provided && !(type === selectedType && paymentsEnabled)) return [];
       return [{
         account_type: type,
-        business_shortcode: businessShortcode,
+        business_shortcode: type === selectedType ? businessShortcode : previous?.business_shortcode || '',
         till_number: tillNumber,
-        environment: previous?.environment === 'sandbox' && !enabled ? 'sandbox' : 'production',
-        enabled,
+        environment: previous?.environment === 'sandbox' && !(type === selectedType && paymentsEnabled) ? 'sandbox' : 'production',
+        enabled: type === selectedType && paymentsEnabled,
         credentials,
       }];
     });
@@ -90,11 +90,15 @@
       const saved = Array.isArray(config.mpesa_accounts) ? config.mpesa_accounts : [];
       const hasLiveAccount = saved.some((account) => account.environment !== 'sandbox' && (account.enabled === true || account.enabled === 1 || account.enabled === 'true'));
       const enabled = config.settings?.enabled === true && config.settings?.mpesa_enabled === true && hasLiveAccount;
+      const configuredType = config.settings?.mpesa_account_type;
+      const selectedType = ['paybill', 'till'].includes(configuredType)
+        ? configuredType
+        : saved.find((account) => account.enabled === true || account.enabled === 1 || account.enabled === 'true')?.account_type || saved[0]?.account_type || 'paybill';
       mount.innerHTML = `<p class="muted">Configure your hotel’s own Daraja M-Pesa merchant account. Credentials are encrypted and kept on the server. They are never shown again after saving. iHotel does not collect or hold guest funds.</p>
         <form id="ihotel-payment-config" novalidate>
           <label class="ihotel-pay-toggle"><input type="checkbox" name="payments_enabled" ${enabled ? 'checked' : ''}> Enable guest M-Pesa payments</label>
-          ${accountPanel('paybill', 'Paybill', saved.find((account) => account.account_type === 'paybill'))}
-          ${accountPanel('till', 'Buy Goods Till', saved.find((account) => account.account_type === 'till'))}
+          <div class="field"><label for="ihotel-pay-account-type">Which M-Pesa account do you use?</label><select id="ihotel-pay-account-type" name="account_type"><option value="paybill" ${selectedType === 'paybill' ? 'selected' : ''}>Paybill</option><option value="till" ${selectedType === 'till' ? 'selected' : ''}>Buy Goods Till</option></select></div>
+          <div id="ihotel-pay-account-fields">${accountPanel(selectedType, selectedType === 'till' ? 'Buy Goods Till' : 'Paybill', saved.find((account) => account.account_type === selectedType))}</div>
           <label class="ihotel-pay-confirm"><input type="checkbox" name="live_confirm"> I verified these are my hotel’s live M-Pesa credentials and authorize real guest payments.</label>
           <p class="muted">This screen supports live M-Pesa checkout. Card payments need separate provider onboarding and are not enabled here.</p>
           <div class="actions"><button class="primary" type="submit">Save M-Pesa settings</button></div>
@@ -102,12 +106,23 @@
         </form>`;
       const form = mount.querySelector('#ihotel-payment-config');
       const status = mount.querySelector('#ihotel-payment-config-status');
+      const accountType = form.elements.account_type;
+      const accountFields = mount.querySelector('#ihotel-pay-account-fields');
+      let activeType = accountType.value;
+      const drafts = new Map();
+      accountType.addEventListener('change', () => {
+        const current = form.querySelector(`[data-pay-account="${activeType}"]`);
+        if (current) drafts.set(activeType, Object.fromEntries([...current.querySelectorAll('[data-pay-field]')].map((input) => [input.dataset.payField, input.value])));
+        activeType = accountType.value;
+        const account = saved.find((item) => item.account_type === activeType);
+        accountFields.innerHTML = accountPanel(activeType, activeType === 'till' ? 'Buy Goods Till' : 'Paybill', account, drafts.get(activeType));
+      });
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const active = form.elements.payments_enabled.checked;
-        const accounts = readAccounts(form, saved);
-        if (active && !accounts.some((account) => account.enabled)) {
-          status.textContent = 'Enable and configure at least one merchant account first.';
+        const accounts = readAccounts(form, saved, accountType.value);
+        if (active && !accounts.some((account) => account.account_type === accountType.value && account.enabled)) {
+          status.textContent = 'Choose and configure your hotel’s M-Pesa account first.';
           return;
         }
         if (active && !form.elements.live_confirm.checked) {

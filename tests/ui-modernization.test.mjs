@@ -45,6 +45,15 @@ test('iHotel Pay uses guest scoped tokens and server verified M-Pesa payment sta
   assert.match(paymentUi, /credentials are not displayed/i);
 });
 
+test('M-Pesa settings let each hotel choose one compact account type', () => {
+  assert.match(paymentUi, /name="account_type"/);
+  assert.match(paymentUi, /function readAccounts\(form, saved, selectedType\)/);
+  assert.match(paymentUi, /selectedType/);
+  assert.match(paymentUi, /enabled: type === selectedType && paymentsEnabled/);
+  assert.match(paymentUi, /data-pay-account="\$\{type\}"/);
+  assert.doesNotMatch(paymentUi, /\$\{accountPanel\('paybill'[^\n]+\}\s*\$\{accountPanel\('till'/);
+});
+
 test('authentication and restaurant ordering remain the existing live Supabase flows', () => {
   assert.match(app, /signInWithOAuth\(\{provider:'google'/);
   assert.match(app, /signInWithPassword\(\{email:identifier,password:d\.password\}\)/);
