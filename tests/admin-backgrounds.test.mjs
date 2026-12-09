@@ -47,9 +47,12 @@ test('workspace and sign-in text and form controls use darker foreground colors 
   assert.match(css, /background:\s*rgba\(255,255,255,\s*\.72\)\s*!important/);
 });
 
-test('hotel background sprite is delivered with high-quality image data', () => {
-  const sprite = readFileSync(new URL('../assets/backgrounds/hotel-rotation.webp', import.meta.url));
-  assert.ok(sprite.length > 1_000_000, `Expected high-resolution hotel background sprite, got ${sprite.length} bytes`);
+test('hotel background uses the optimized sprite instead of the multi-megabyte original', () => {
+  const sprite = readFileSync(new URL('../hotel-rotation.webp', import.meta.url));
+  assert.ok(sprite.length > 40_000 && sprite.length < 100_000, `Expected optimized 63 KB sprite, got ${sprite.length} bytes`);
+  const rotator = readFileSync(new URL('../admin-backgrounds.js', import.meta.url), 'utf8');
+  assert.ok(rotator.includes('/hotel-rotation.webp'));
+  assert.ok(!rotator.includes('/assets/backgrounds/hotel-rotation.webp'));
 });
 
 test('workspace drawer has no legacy slide-in animation in the page shell', () => {
