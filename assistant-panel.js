@@ -43,7 +43,7 @@ function renderHotelSetup(prefill={}){
  const existing=root.querySelector('#ai-setup-card');existing?.remove();
  const card=document.createElement('section');card.id='ai-setup-card';card.className='ai-message';
  card.innerHTML=`<div class="ai-message-label">HOTEL SETUP · REVIEW BEFORE SAVING</div>
- <p class="ai-message-text">Choose how many rooms and dining tables to create. Existing records will be kept; new identifiers will be generated without overwriting them.</p>
+ <p class="ai-message-text">Configure rooms, dining tables, menu items, opening stock and staff profiles. Existing records will be kept; new identifiers will be generated without overwriting them.</p>
  <form id="ai-setup-form" class="ai-composer" style="max-width:100%;margin:12px 0">
  <div class="grid">
  <label>Rooms to add <input name="room_count" type="number" min="0" max="100" value="${prefill.rooms||0}" required></label>
@@ -60,7 +60,7 @@ function renderHotelSetup(prefill={}){
  </div>
  ${hotel.mode==='hotel_only'?'<p class="muted">Restaurant tables are disabled for this hotel type.</p>':''}
  ${hotel.mode==='fast_food_only'?'<p class="muted">Guest rooms are disabled for restaurant-only workspaces.</p>':''}
- <p class="muted">This creates room and table records only. It does not invent rates, bookings, staff, payments, menu items or tax settings.</p>
+ <p class="muted">No reservations, payments, staff logins, tax settings or financial records are created. Staff profiles can receive login access later from Staff.</p>
  <div class="error" id="ai-setup-error" role="status"></div>
  <div class="ai-composer-tools"><button type="button" id="ai-setup-cancel">Cancel</button><button type="submit" class="primary">Review and create</button></div></form>`;
  thread.append(card);thread.scrollTop=thread.scrollHeight;
