@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const stock = readFileSync(new URL('../stock-feature.js', import.meta.url), 'utf8');
+const mainSource = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 
 test('admin app scripts are deferred and the main application runs as an external ordered script', () => {
   const scripts = [...app.matchAll(/<script\b([^>]*)>/gi)].map(match => match[1]);
@@ -29,4 +30,10 @@ test('repeat admin visits cache the application shell scripts without preloading
   assert.ok(serviceWorker.includes('"/app-main.js"'));
   assert.ok(serviceWorker.includes('"/supabase-js-2.49.10.min.js"'));
   assert.ok(!serviceWorker.includes('exceljs.min.js'));
+});
+
+test('the QR generator is downloaded only when a table QR is requested', () => {
+  assert.ok(!app.includes('src="qrcode.js"'));
+  assert.match(mainSource, /function ensureQRCode\(/);
+  assert.match(mainSource, /await ensureQRCode\(\)/);
 });
