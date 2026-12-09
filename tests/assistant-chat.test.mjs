@@ -75,3 +75,11 @@ test('bulk hotel setup validates counts and never silently overwrites existing r
 test('new hotel owners land in the AI setup assistant after creating their workspace', () => {
   assert.match(html, /tab='assistant';await load\(\)/);
 });
+
+test('natural-language setup parser supports combined room and table requests and first-time setup', () => {
+  assert.match(chat, /first\[- \]time/);
+  assert.match(chat, /roomMatch/);
+  assert.match(chat, /tableMatch/);
+  assert.match(chat, /planned\.rooms\|\|0/);
+  assert.match(chat, /planned\.tables\|\|0/);
+});
