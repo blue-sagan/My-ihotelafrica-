@@ -29,7 +29,7 @@ const MAX_BULK_SETUP=100;
 function parseHotelAction(question){
  const text=String(question||'').trim();
  if(/^(set up|setup|configure) (my )?(hotel|property|restaurant)( from scratch| for the first time)?[.! ]*$/i.test(text))return {kind:'setup'};
- const m=text.match(/\\b(?:add|create|set up)\\s+(\\d{1,3})\\s+(?:new\\s+)?(rooms?|tables?)\\b/i);
+ const m=text.match(/\b(?:add|create|set up)\s+(\d{1,3})\s+(?:new\s+)?(rooms?|tables?)\b/i);
  if(!m)return null;
  const count=Number(m[1]);if(!Number.isInteger(count)||count<1||count>MAX_BULK_SETUP)return {kind:'invalid'};
  return {kind:m[2].toLowerCase().startsWith('room')?'rooms':'tables',count};
