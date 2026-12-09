@@ -47,3 +47,22 @@ test('AI question categories do not claim unsupported autonomous execution', () 
   assert.match(chat, /Only authorized summaries are sent to Gemini/);
   assert.match(chat, /AI can make mistakes/);
 });
+
+test('iHotel AI offers authenticated, role-gated hotel setup and bulk room/table actions', () => {
+  assert.match(chat, /id="ai-setup"/);
+  assert.match(chat, /function parseHotelAction\(/);
+  assert.match(chat, /function renderHotelSetup\(/);
+  assert.match(chat, /isManagement\(\)/);
+  assert.match(chat, /db\.from\('hotel_rooms'\)\.insert/);
+  assert.match(chat, /db\.from\('hotel_tables'\)\.insert/);
+  assert.match(chat, /confirm\(/);
+  assert.match(chat, /Authorization:'Bearer '\+active\.access_token/);
+});
+
+test('bulk hotel setup validates counts and never silently overwrites existing rooms or tables', () => {
+  assert.match(chat, /MAX_BULK_SETUP/);
+  assert.match(chat, /\.select\('number'\).*hotel_rooms/s);
+  assert.match(chat, /\.select\('code'\).*hotel_tables/s);
+  assert.match(chat, /Room rate/);
+  assert.match(chat, /Table seats/);
+});
