@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../tailadmin-ihotel.css', import.meta.url), 'utf8');
 const overrides = readFileSync(new URL('../admin-backgrounds.css', import.meta.url), 'utf8');
 
@@ -72,7 +72,7 @@ test('the new admin stylesheet is included in the offline asset cache', () => {
 
 test('platform admin gets its own layout mode and clears it when returning to sign-in', () => {
   const admin = readFileSync(new URL('../super-admin.js', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
   assert.match(admin, /platform-admin-mode/);
   assert.match(app, /classList\.remove\('workspace-mode','platform-admin-mode'\)/);
 });
