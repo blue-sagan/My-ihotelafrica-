@@ -1,6 +1,6 @@
 /* Cache only public app assets. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v31';
-const STATIC = ["/team-chat.js","/tailadmin-ihotel.css","/admin-backgrounds.css","/admin-backgrounds.js","/assets/backgrounds/hotel-rotation.webp","/offline.html","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/icons/icon-maskable-512.png","/icons/ihotel-logo.png","/app-main.js","/supabase-js-2.49.10.min.js","/stock-sheet.js","/stock-feature.js","/assistant-panel.js","/command-centre.js","/super-admin.js","/room-workflow.js","/care-panel.js","/care-staff.js","/floor-plan.js","/attention-panel.js","/zone-panel.js","/distribution-panel.js","/payment-ui.js"];
+const CACHE = 'ihotel-static-v32';
+const STATIC = ["/team-chat.js","/tailadmin-ihotel.css","/admin-backgrounds.css","/admin-backgrounds.js","/hotel-rotation.webp","/offline.html","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/icons/icon-maskable-512.png","/icons/ihotel-logo.png","/app-main.js","/supabase-js-2.49.10.min.js","/stock-sheet.js","/stock-feature.js","/assistant-panel.js","/command-centre.js","/super-admin.js","/room-workflow.js","/care-panel.js","/care-staff.js","/floor-plan.js","/attention-panel.js","/zone-panel.js","/distribution-panel.js","/payment-ui.js"];
 self.addEventListener('install', event => {
   // Cloudflare serves this site with ".html" dropped from URLs, so a request for
   // /offline.html comes back as a 307 to /offline. cache.addAll() fails the whole
