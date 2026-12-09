@@ -26,7 +26,7 @@ test('the 900 KB Excel workbook engine is loaded only when an XLSX file is opene
 const serviceWorker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 test('repeat admin visits cache the application shell scripts without preloading the Excel workbook engine', () => {
   assert.match(serviceWorker, /ihotel-static-v30/);
-  assert.match(serviceWorker, /'\\/app-main\\.js'/);
-  assert.match(serviceWorker, /'\\/supabase-js-2\\.49\\.10\\.min\\.js'/);
+  assert.ok(serviceWorker.includes('"/app-main.js"'));
+  assert.ok(serviceWorker.includes('"/supabase-js-2.49.10.min.js"'));
   assert.doesNotMatch(serviceWorker, /exceljs\\.min\\.js/);
 });
