@@ -9,7 +9,7 @@
     const index = Math.floor(Date.now() / intervalMs) % imageCount;
     const x = (index % columns) * (100 / (columns - 1));
     const y = Math.floor(index / columns) * 50;
-    document.documentElement.style.setProperty('--ih-admin-wallpaper', 'url("/assets/backgrounds/hotel-rotation.webp")');
+    document.documentElement.style.setProperty('--ih-admin-wallpaper', 'url("/hotel-rotation.webp")');
     document.documentElement.style.setProperty('--ih-admin-wallpaper-position', `${x}% ${y}%`);
   };
   const start = () => {
