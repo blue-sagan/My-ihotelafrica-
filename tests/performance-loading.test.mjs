@@ -6,6 +6,7 @@ const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const stock = readFileSync(new URL('../stock-feature.js', import.meta.url), 'utf8');
 const mainSource = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
+const backgrounds = readFileSync(new URL('../admin-backgrounds.js', import.meta.url), 'utf8');
 
 test('admin app scripts are deferred and the main application runs as an external ordered script', () => {
   const scripts = [...app.matchAll(/<script\b([^>]*)>/gi)].map(match => match[1]);
@@ -50,4 +51,11 @@ test('hotel logo data is excluded from the blocking workspace query and loaded o
   assert.match(mainSource, /select\('id,owner_id,name,mode,suspended_at,billing_blocked_at'\)/);
   assert.match(mainSource, /async function ensureHotelLogo\(/);
   assert.match(mainSource, /await ensureHotelLogo\(/);
+});
+
+test('admin wallpaper uses the optimized 1280px sprite instead of the 5 MB original', () => {
+  assert.match(backgrounds, /\/hotel-rotation\.webp/);
+  assert.doesNotMatch(backgrounds, /assets\/backgrounds\/hotel-rotation\.webp/);
+  assert.ok(serviceWorker.includes('"/hotel-rotation.webp"'));
+  assert.ok(!serviceWorker.includes('/assets/backgrounds/hotel-rotation.webp'));
 });
