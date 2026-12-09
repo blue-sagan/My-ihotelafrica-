@@ -70,9 +70,13 @@ Deno.serve(async (req: Request) => {
 
     const rooms = input?.rooms ?? null;
     const tables = input?.tables ?? null;
-    if (!rooms && !tables) return reply(400, { error: "Choose rooms, dining tables, or both to create." });
+    const menuItems = Array.isArray(input?.menu_items) ? input.menu_items : [];
+    const stockItems = Array.isArray(input?.stock_items) ? input.stock_items : [];
+    const staffProfiles = Array.isArray(input?.staff_profiles) ? input.staff_profiles : [];
+    if (!rooms && !tables && !menuItems.length && !stockItems.length && !staffProfiles.length) return reply(400, { error: "Choose at least one setup item to create." });
     if (hotel.mode === "hotel_only" && tables) return reply(400, { error: "Dining tables are not enabled for this hotel type." });
     if (hotel.mode === "fast_food_only" && rooms) return reply(400, { error: "Guest rooms are not enabled for restaurant-only workspaces." });
+    if ([menuItems, stockItems, staffProfiles].some((items) => items.length > 100)) return reply(400, { error: "Each setup category supports up to 100 records." });
 
     let roomRows: Record<string, unknown>[] = [];
     let tableRows: Record<string, unknown>[] = [];
@@ -111,24 +115,58 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    let createdRooms: { id: string }[] = [];
-    if (roomRows.length) {
-      const { data, error } = await admin.from("hotel_rooms").insert(roomRows).select("id");
-      if (error) return reply(400, { error: "Rooms were not created. " + error.message });
-      createdRooms = data || [];
-    }
-    if (tableRows.length) {
-      const { data, error } = await admin.from("hotel_tables").insert(tableRows).select("id");
-      if (error) {
-        if (createdRooms.length) {
-          const rollback = await admin.from("hotel_rooms").delete().eq("hotel_id", hotelId).in("id", createdRooms.map((row) => row.id));
-          if (rollback.error) return reply(500, { error: "Table creation failed and automatic rollback of the new rooms also failed. Review the Rooms section before retrying." });
-        }
-        return reply(400, { error: "Dining tables were not created. " + error.message + " Any rooms created by this request were rolled back." });
+    const menuRows = menuItems.map((item: any) => {
+      if (typeof item?.name !== "string" || !item.name.trim() || item.name.length > 120 || typeof item.category !== "string" || !item.category.trim() || item.category.length > 80 || typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0) throw new Error("Menu item names, categories and prices must be valid.");
+      return { hotel_id: hotelId, name: item.name.trim(), category: item.category.trim(), price: item.price, prep_mins: 10, available: true };
+    });
+    const stockRows = stockItems.map((item: any) => {
+      if (typeof item?.name !== "string" || !item.name.trim() || item.name.length > 120 || typeof item.category !== "string" || item.category.length > 80 || typeof item.unit !== "string" || !item.unit.trim() || item.unit.length > 40 || ![item.quantity, item.low_stock, item.unit_cost].every((value) => typeof value === "number" && Number.isFinite(value) && value >= 0)) throw new Error("Opening stock names, units and non-negative quantities, reorder levels and costs are required.");
+      return { hotel_id: hotelId, name: item.name.trim(), category: item.category.trim(), unit: item.unit.trim(), quantity: item.quantity, low_stock: item.low_stock, unit_cost: item.unit_cost, supplier: "", batch_code: "" };
+    });
+    const allowedStaffRoles = ["Waiter", "Kitchen", "Reception", "Housekeeping", "Other"];
+    const staffRows = staffProfiles.map((item: any) => {
+      if (typeof item?.name !== "string" || !item.name.trim() || item.name.length > 100 || !allowedStaffRoles.includes(item.role)) throw new Error("Staff profiles need a name and a supported non-manager role.");
+      return { hotel_id: hotelId, name: item.name.trim(), role: item.role, active: true };
+    });
+
+    const createdIds: Record<string, string[]> = {};
+    const rollback = async () => {
+      let failed = false;
+      for (const table of ["hotel_staff", "hotel_stock_batches", "hotel_menu", "hotel_tables", "hotel_rooms"]) {
+        const ids = createdIds[table] || [];
+        if (!ids.length) continue;
+        const { error } = await admin.from(table).delete().eq("hotel_id", hotelId).in("id", ids);
+        if (error) failed = true;
       }
-      return reply(200, { success: true, created: { rooms: createdRooms.length, tables: (data || []).length } });
+      return !failed;
+    };
+    const insertRows = async (table: string, rows: Record<string, unknown>[]) => {
+      if (!rows.length) return;
+      const { data, error } = await admin.from(table).insert(rows).select("id");
+      if (error) throw new Error("Could not create " + table.replace("hotel_", "").replaceAll("_", " ") + ". " + error.message);
+      createdIds[table] = (data || []).map((row: { id: string }) => row.id);
+    };
+    try {
+      await insertRows("hotel_rooms", roomRows);
+      await insertRows("hotel_tables", tableRows);
+      await insertRows("hotel_menu", menuRows);
+      await insertRows("hotel_stock_batches", stockRows);
+      await insertRows("hotel_staff", staffRows);
+    } catch (insertError) {
+      if (!(await rollback())) return reply(500, { error: "Setup failed and automatic rollback was incomplete. Review Rooms, Tables, Menu, Stock and Staff before retrying." });
+      return reply(400, { error: (insertError as Error).message + " No records from this setup attempt were kept." });
     }
-    return reply(200, { success: true, created: { rooms: createdRooms.length, tables: 0 } });
+
+    return reply(200, {
+      success: true,
+      created: {
+        rooms: (createdIds.hotel_rooms || []).length,
+        tables: (createdIds.hotel_tables || []).length,
+        menu_items: (createdIds.hotel_menu || []).length,
+        stock_items: (createdIds.hotel_stock_batches || []).length,
+        staff_profiles: (createdIds.hotel_staff || []).length,
+      },
+    });
   } catch (_error) {
     return reply(400, { error: "The setup request was invalid or could not be completed." });
   }
