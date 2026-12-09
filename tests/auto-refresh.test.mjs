@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const centre = readFileSync(new URL('../command-centre.js', import.meta.url), 'utf8');
 test('orders refresh in place without replacing the whole dashboard', () => {
   assert.match(app, /async function refreshOrdersInPlace\(/);
