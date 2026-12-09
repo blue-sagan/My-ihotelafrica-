@@ -58,8 +58,8 @@ function renderHotelSetup(prefill={}){
  <div class="ai-composer-tools"><button type="button" id="ai-setup-cancel">Cancel</button><button type="submit" class="primary">Review and create</button></div></form>`;
  thread.append(card);thread.scrollTop=thread.scrollHeight;
  const form=card.querySelector('#ai-setup-form');
- if(hotel.mode==='hotel_only')form.elements.table_count.value='0',form.elements.table_count.disabled=true;
- if(hotel.mode==='fast_food_only')form.elements.room_count.value='0',form.elements.room_count.disabled=true;
+ if(hotel.mode==='hotel_only')form.elements.table_count.value='0',form.elements.table_count.readOnly=true;
+ if(hotel.mode==='fast_food_only')form.elements.room_count.value='0',form.elements.room_count.readOnly=true;
  card.querySelector('#ai-setup-cancel').onclick=()=>card.remove();
  form.onsubmit=async e=>{
   e.preventDefault();const d=Object.fromEntries(new FormData(form));const rooms=Number(d.room_count),tables=Number(d.table_count),rate=Number(d.room_rate),floor=Number(d.room_floor),capacity=Number(d.room_capacity),seats=Number(d.table_seats);
@@ -71,21 +71,11 @@ function renderHotelSetup(prefill={}){
    const auth=await db.auth.getSession();const active=auth.data?.session;
    if(!active?.access_token||active.user.id!==session.user.id)throw Error('Your sign-in has expired. Sign in again.');
    if(!current()||hotel.id!==targetHotel||!isManagement())throw Error('Your hotel or permissions changed. Reopen the assistant and try again.');
-   let madeRooms=0,madeTables=0;
-   if(rooms){
-    const existingRooms=await db.from('hotel_rooms').select('number').eq('hotel_id',targetHotel);
-    if(existingRooms.error)throw existingRooms.error;
-    const used=new Set((existingRooms.data||[]).map(x=>String(x.number).toUpperCase()));let next=1,rows=[];
-    while(rows.length<rooms){const number=String(next++).padStart(3,'0');if(!used.has(number)){used.add(number);rows.push({hotel_id:targetHotel,number,room_type:d.room_type.trim(),rate,floor,capacity,notes:''});}}
-    const saved=await db.from('hotel_rooms').insert(rows);if(saved.error)throw saved.error;madeRooms=rows.length;
-   }
-   if(tables){
-    const existingTables=await db.from('hotel_tables').select('code').eq('hotel_id',targetHotel);
-    if(existingTables.error)throw existingTables.error;
-    const used=new Set((existingTables.data||[]).map(x=>String(x.code).toUpperCase()));let next=1,rows=[];
-    while(rows.length<tables){const code='T'+String(next++).padStart(3,'0');if(!used.has(code)){used.add(code);rows.push({hotel_id:targetHotel,code,name:'Table '+code.slice(1),zone:d.table_zone.trim(),seats,status:'Available'});}}
-    const saved=await db.from('hotel_tables').insert(rows);if(saved.error)throw saved.error;madeTables=rows.length;
-   }
+   const payload={hotel_id:targetHotel,rooms:rooms?{count:rooms,room_type:d.room_type.trim(),rate,floor,capacity}:null,tables:tables?{count:tables,seats,zone:d.table_zone.trim()}:null};
+   const result=await db.functions.invoke('hotel-operations',{headers:{Authorization:'Bearer '+active.access_token},body:payload});
+   if(result.error){let detail='Hotel setup could not be completed.';try{const body=await result.error.context?.json();if(body?.error)detail=body.error;}catch{}throw Error(detail);}
+   if(result.data?.error)throw Error(result.data.error);
+   const madeRooms=result.data?.created?.rooms||0,madeTables=result.data?.created?.tables||0;
    card.remove();message('assistant','Setup completed. Created '+madeRooms+' room(s) and '+madeTables+' dining table(s). Existing records were left unchanged. You can now continue configuring your menu, staff, rates and other hotel settings.');
    status.textContent='Hotel setup saved successfully · '+(madeRooms+madeTables)+' records created.';
   }catch(error){err.textContent='Setup was not fully completed: '+(error.message||'Permission or database error')+'. If rooms were saved before a table error, those rooms remain saved; review the Rooms and Tables sections before retrying.';form.querySelectorAll('button,input').forEach(x=>x.disabled=false);}
