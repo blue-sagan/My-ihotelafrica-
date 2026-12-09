@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const chat = readFileSync(new URL('../assistant-panel.js', import.meta.url), 'utf8');
+const operations = readFileSync(new URL('../supabase/functions/hotel-operations/index.ts', import.meta.url), 'utf8');
 
 test('iHotel AI is directly reachable from each supported staff workspace navigation', () => {
   const dashboard = html.match(/const dining=hotel\.mode[\s\S]*?;if\(tab!=='assistant'/)?.[0] || '';
@@ -53,16 +54,20 @@ test('iHotel AI offers authenticated, role-gated hotel setup and bulk room/table
   assert.match(chat, /function parseHotelAction\(/);
   assert.match(chat, /function renderHotelSetup\(/);
   assert.match(chat, /isManagement\(\)/);
-  assert.match(chat, /db\.from\('hotel_rooms'\)\.insert/);
-  assert.match(chat, /db\.from\('hotel_tables'\)\.insert/);
+  assert.match(chat, /db\.functions\.invoke\('hotel-operations'/);
   assert.match(chat, /confirm\(/);
   assert.match(chat, /Authorization:'Bearer '\+active\.access_token/);
 });
 
 test('bulk hotel setup validates counts and never silently overwrites existing rooms or tables', () => {
   assert.match(chat, /MAX_BULK_SETUP/);
-  assert.match(chat, /\.select\('number'\).*hotel_rooms/s);
-  assert.match(chat, /\.select\('code'\).*hotel_tables/s);
-  assert.match(chat, /Room rate/);
-  assert.match(chat, /Table seats/);
+  assert.match(chat, /Room type/);
+  assert.match(chat, /Nightly rate/);
+  assert.match(chat, /Seats per table/);
+  assert.match(operations, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(operations, /auth\.getUser\(\)/);
+  assert.match(operations, /\[\"Admin\", \"Manager\"\]/);
+  assert.match(operations, /hotel_rooms/);
+  assert.match(operations, /hotel_tables/);
+  assert.match(operations, /rollback/);
 });
