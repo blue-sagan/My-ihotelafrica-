@@ -28,11 +28,15 @@ topicSelect.addEventListener('change',renderTopicQuestions);renderTopicQuestions
 const MAX_BULK_SETUP=100;
 function parseHotelAction(question){
  const text=String(question||'').trim();
- if(/^(set up|setup|configure) (my )?(hotel|property|restaurant)( from scratch| for the first time)?[.! ]*$/i.test(text))return {kind:'setup'};
- const m=text.match(/\b(?:add|create|set up)\s+(\d{1,3})\s+(?:new\s+)?(rooms?|tables?)\b/i);
- if(!m)return null;
- const count=Number(m[1]);if(!Number.isInteger(count)||count<1||count>MAX_BULK_SETUP)return {kind:'invalid'};
- return {kind:m[2].toLowerCase().startsWith('room')?'rooms':'tables',count};
+ if(/^(?:(?:run|start|complete|begin)\s+)?(?:full\s+)?first[- ]time\s+(?:set[ -]?up|setup)(?:\s+(?:for|of)\s+(?:my\s+)?(?:hotel|property))?[.! ]*$/i.test(text)||/^(set up|setup|configure) (my )?(hotel|property|restaurant)( from scratch| for the first time)?[.! ]*$/i.test(text))return {kind:'setup'};
+ if(!/\b(?:(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:add|create|set up))\b/i.test(text))return null;
+ const roomMatch=text.match(/\b(\d{1,3})\s+(?:new\s+)?rooms?\b/i);
+ const tableMatch=text.match(/\b(\d{1,3})\s+(?:new\s+)?tables?\b/i);
+ if(!roomMatch&&!tableMatch)return null;
+ const rooms=roomMatch?Number(roomMatch[1]):0,tables=tableMatch?Number(tableMatch[1]):0;
+ if((roomMatch&&(rooms<1||rooms>MAX_BULK_SETUP))||(tableMatch&&(tables<1||tables>MAX_BULK_SETUP)))return {kind:'invalid'};
+ if(roomMatch&&tableMatch)return {kind:'setup',rooms,tables};
+ return {kind:roomMatch?'rooms':'tables',count:rooms||tables};
 }
 function renderHotelSetup(prefill={}){
  if(!isManagement()){status.textContent='Only the hotel administrator or a manager can create rooms and tables.';return;}
@@ -86,7 +90,7 @@ root.querySelector('#ai-setup').onclick=()=>renderHotelSetup({});
  root.querySelector('#ai-new').onclick=()=>{if(!busy)renderAssistantPanel()};
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();root.querySelector('#ai-form').requestSubmit()}});
  root.querySelector('#ai-form').onsubmit=async e=>{
- e.preventDefault();const question=input.value.trim();if(busy||!question)return;busy=true;send.disabled=true;root.querySelector('#ai-new').disabled=true;root.querySelector('#ai-stock')?.setAttribute('disabled','');root.querySelector('#ai-welcome')?.remove();message('user',question);input.value='';status.textContent='Checking your access and preparing a reply…';const planned=parseHotelAction(question);if(planned){if(planned.kind==='invalid'){message('error','For bulk setup, choose a quantity from 1 to 100.');status.textContent='No changes made.';}else renderHotelSetup(planned.kind==='rooms'?{rooms:planned.count}:planned.kind==='tables'?{tables:planned.count}:{});busy=false;send.disabled=false;root.querySelector('#ai-new').disabled=false;root.querySelector('#ai-stock')?.removeAttribute('disabled');return;}
+ e.preventDefault();const question=input.value.trim();if(busy||!question)return;busy=true;send.disabled=true;root.querySelector('#ai-new').disabled=true;root.querySelector('#ai-stock')?.setAttribute('disabled','');root.querySelector('#ai-welcome')?.remove();message('user',question);input.value='';status.textContent='Checking your access and preparing a reply…';const planned=parseHotelAction(question);if(planned){if(planned.kind==='invalid'){message('error','For bulk setup, choose a quantity from 1 to 100.');status.textContent='No changes made.';}else renderHotelSetup(planned.kind==='rooms'?{rooms:planned.count}:planned.kind==='tables'?{tables:planned.count}:planned.kind==='setup'?{rooms:planned.rooms||0,tables:planned.tables||0}:{});busy=false;send.disabled=false;root.querySelector('#ai-new').disabled=false;root.querySelector('#ai-stock')?.removeAttribute('disabled');return;}
  try{
  const auth=await db.auth.getSession();let active=auth.data?.session;if(!active?.access_token)throw Error('Your session has expired. Sign out and sign in again.');
  if(active.expires_at&&active.expires_at*1000<Date.now()+60000){const refreshed=await db.auth.refreshSession();active=refreshed.data?.session;if(refreshed.error||!active?.access_token)throw Error('Your session has expired. Sign out and sign in again.');}
