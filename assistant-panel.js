@@ -71,14 +71,14 @@ function renderHotelSetup(prefill={}){
  form.onsubmit=async e=>{
   e.preventDefault();const d=Object.fromEntries(new FormData(form));const rooms=Number(d.room_count),tables=Number(d.table_count),rate=Number(d.room_rate),floor=Number(d.room_floor),capacity=Number(d.room_capacity),seats=Number(d.table_seats);
   const err=card.querySelector('#ai-setup-error');
-  const parseLines=(raw,columns,label)=>{const lines=String(raw||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);if(lines.length>MAX_BULK_SETUP)throw Error(label+' supports up to 100 lines.');return lines.map((line,index)=>{const parts=line.split('|').map(x=>x.trim());if(parts.length!==columns||parts.some(x=>!x))throw Error(label+' line '+(index+1)+' must contain '+columns+' fields separated by |.');return parts;});};
+  const parseLines=(raw,columns,label)=>{const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(lines.length>MAX_BULK_SETUP)throw Error(label+' supports up to 100 lines.');return lines.map((line,index)=>{const parts=line.split('|').map(x=>x.trim());if(parts.length!==columns||parts.some(x=>!x))throw Error(label+' line '+(index+1)+' must contain '+columns+' fields separated by |.');return parts;});};
   let menuItems=[],stockItems=[],staffProfiles=[];
   try{
    menuItems=parseLines(d.menu_items,3,'Menu items').map(([name,category,price])=>({name,category,price:Number(price),prep_mins:10}));
    stockItems=parseLines(d.stock_items,6,'Opening stock').map(([name,category,unit,quantity,low_stock,unit_cost])=>({name,category,unit,quantity:Number(quantity),low_stock:Number(low_stock),unit_cost:Number(unit_cost)}));
    staffProfiles=parseLines(d.staff_profiles,2,'Staff profiles').map(([name,role])=>({name,role}));
    if(menuItems.some(x=>!x.name||x.name.length>120||x.category.length>80||!Number.isFinite(x.price)||x.price<0))throw Error('Menu item names, categories and prices must be valid.');
-   if(stockItems.some(x=>x.name.length>120||x.category.length>80||x.unit.length>40||![x.quantity,x.low_stock,x.unit_cost].every(v=>Number.isFinite(v)&&v>=0)))throw Error('Opening stock values must be valid non-negative numbers.');
+   if(stockItems.some(x=>x.name.length>120||x.category.length>80||x.unit.length>30||![x.quantity,x.low_stock,x.unit_cost].every(v=>Number.isFinite(v)&&v>=0)))throw Error('Opening stock values must be valid non-negative numbers.');
    if(staffProfiles.some(x=>x.name.length>100||!['Waiter','Kitchen','Reception','Housekeeping','Other'].includes(x.role)))throw Error('Staff roles must be Waiter, Kitchen, Reception, Housekeeping or Other.');
   }catch(parseError){err.textContent=parseError.message;return;}
   if(!Number.isInteger(rooms)||!Number.isInteger(tables)||rooms<0||tables<0||rooms>MAX_BULK_SETUP||tables>MAX_BULK_SETUP||rooms+tables===0||!d.room_type.trim()||d.room_type.length>100||!Number.isFinite(rate)||rate<0||!Number.isInteger(floor)||floor<0||floor>999||!Number.isInteger(capacity)||capacity<1||capacity>100||!Number.isInteger(seats)||seats<1||seats>100||!d.table_zone.trim()||d.table_zone.length>100){err.textContent='Check the counts and setup details. Each count must be between 0 and 100.';return;}
