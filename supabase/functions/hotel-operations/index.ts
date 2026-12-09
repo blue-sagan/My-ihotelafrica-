@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
       if (staffError) return reply(403, { error: "Hotel membership could not be verified." });
       role = staff?.role || "";
     }
-    if (!["Admin", "Manager"].includes(role)) return reply(403, { error: "Only the hotel administrator or a manager can create rooms and tables." });
+    if (!["Admin", "Manager"].includes(role)) return reply(403, { error: "Only the hotel administrator or a manager can configure this hotel." });
     if (hotel.suspended_at || hotel.billing_blocked_at) return reply(403, { error: "This hotel workspace is currently unavailable for changes." });
 
     const rooms = input?.rooms ?? null;
@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
       return { hotel_id: hotelId, name: item.name.trim(), category: item.category.trim(), price: item.price, prep_mins: 10, available: true };
     });
     const stockRows = stockItems.map((item: any) => {
-      if (typeof item?.name !== "string" || !item.name.trim() || item.name.length > 120 || typeof item.category !== "string" || item.category.length > 80 || typeof item.unit !== "string" || !item.unit.trim() || item.unit.length > 40 || ![item.quantity, item.low_stock, item.unit_cost].every((value) => typeof value === "number" && Number.isFinite(value) && value >= 0)) throw new Error("Opening stock names, units and non-negative quantities, reorder levels and costs are required.");
+      if (typeof item?.name !== "string" || !item.name.trim() || item.name.length > 120 || typeof item.category !== "string" || item.category.length > 80 || typeof item.unit !== "string" || !item.unit.trim() || item.unit.length > 30 || ![item.quantity, item.low_stock, item.unit_cost].every((value) => typeof value === "number" && Number.isFinite(value) && value >= 0)) throw new Error("Opening stock names, units and non-negative quantities, reorder levels and costs are required.");
       return { hotel_id: hotelId, name: item.name.trim(), category: item.category.trim(), unit: item.unit.trim(), quantity: item.quantity, low_stock: item.low_stock, unit_cost: item.unit_cost, supplier: "", batch_code: "" };
     });
     const allowedStaffRoles = ["Waiter", "Kitchen", "Reception", "Housekeeping", "Other"];
