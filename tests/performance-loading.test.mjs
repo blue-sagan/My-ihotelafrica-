@@ -37,3 +37,10 @@ test('the QR generator is downloaded only when a table QR is requested', () => {
   assert.match(mainSource, /function ensureQRCode\(/);
   assert.match(mainSource, /await ensureQRCode\(\)/);
 });
+
+test('workspace startup reuses the first hotel query unless an invitation was actually claimed', () => {
+  const load = mainSource.match(/async function load\(\)[\s\S]*?\n\nfunction setup\(\)/)?.[0] || '';
+  assert.match(load, /let list=preList/);
+  assert.match(load, /if\(Number\(claimed\.data\)>0\)/);
+  assert.match(load, /const refreshed=await db\.from\('hotels'\)\.select\('\*'\)/);
+});
