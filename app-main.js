@@ -284,10 +284,24 @@ function buildThemedTableQR(property,table,template,origin){
  const content=inner.replace(/^.*?<svg[^>]*>/s,'').replace(/<\/svg>\s*$/,'').replace('fill="white"',`fill="${theme.panel}"`).replace('fill="black"',`fill="${theme.module}"`);
  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="850" viewBox="0 0 640 850" role="img" aria-label="${esc(property.name)} — table ${esc(table.code)} menu QR"><title>${esc(property.name)} · Table ${esc(table.code)}</title><defs><radialGradient id="qr-theme" cx="95%" cy="5%" r="115%"><stop stop-color="${theme.glow}"/><stop offset="1" stop-color="${theme.base}"/></radialGradient></defs><rect width="640" height="850" rx="24" fill="url(#qr-theme)"/><rect x="16" y="16" width="608" height="818" rx="19" fill="none" stroke="${theme.accent}" stroke-opacity=".65"/>${property.logo_data?`<image x="270" y="36" width="100" height="72" preserveAspectRatio="xMidYMid meet" href="${esc(property.logo_data)}" xlink:href="${esc(property.logo_data)}"/>`:`<path d="M275 82h34l11-12 11 12h34" fill="none" stroke="${theme.accent}" stroke-width="2"/>`}<text x="320" y="157" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="${theme.ink}" ${property.name.length>26?'textLength="520" lengthAdjust="spacingAndGlyphs"':''}>${esc(property.name)}</text><text x="320" y="191" text-anchor="middle" font-family="sans-serif" font-size="12" letter-spacing="4" fill="${theme.accent}">YOUR TABLE · YOUR MENU</text><rect x="88" y="216" width="464" height="464" rx="16" fill="${theme.panel}" stroke="${theme.accent}"/><svg x="100" y="228" width="440" height="440" viewBox="${viewBox}">${content}</svg><text x="320" y="732" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="${theme.ink}">Table ${esc(table.code)}</text><text x="320" y="775" text-anchor="middle" font-family="sans-serif" font-size="18" fill="${theme.ink}">Scan to view the menu</text><path d="M260 802h120" stroke="${theme.accent}"/></svg>`;
 }
+let qrCodeLoadPromise=null;
+function ensureQRCode(){
+ if(typeof window.qrcode==='function')return Promise.resolve();
+ if(qrCodeLoadPromise)return qrCodeLoadPromise;
+ qrCodeLoadPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='/qrcode.js';
+  script.onload=()=>typeof window.qrcode==='function'?resolve():reject(new Error('QR generator did not initialize.'));
+  script.onerror=()=>{qrCodeLoadPromise=null;reject(new Error('QR generator could not be downloaded. Check your connection and try again.'));};
+  document.head.appendChild(script);
+ });
+ return qrCodeLoadPromise;
+}
 async function downloadQR(id){
- const table=currentItems.find(x=>x.id===id);if(!table||!window.qrcode){error('QR generator unavailable');return}
+ const table=currentItems.find(x=>x.id===id);if(!table)return;
  const property={...hotel};const buttons=[...document.querySelectorAll('[data-qr]')].filter(b=>b.dataset.qr===id);buttons.forEach(b=>b.disabled=true);
  try{
+  await ensureQRCode();
   const result=await db.from('hotel_menu_design').select('template').eq('hotel_id',property.id).maybeSingle();
   if(result.error)throw result.error;
   if(hotel?.id!==property.id)return;
