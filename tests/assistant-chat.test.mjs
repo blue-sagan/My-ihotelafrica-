@@ -27,3 +27,23 @@ test('chat output and source figures are rendered as text, not injected HTML', (
   assert.match(chat, /content\.textContent=text/);
   assert.match(chat, /source\.textContent=JSON\.stringify/);
 });
+
+test('iHotel AI exposes the hotel operations question bank by category', () => {
+  for (const topic of ['reservations','front_desk','rooms','housekeeping','payments','restaurant','inventory','staff','reports','guests','security','ai_insights']) {
+    assert.match(chat, new RegExp(topic + ':\\['));
+  }
+  assert.match(chat, /id="ai-topic"/);
+  assert.match(chat, /renderTopicQuestions\(\)/);
+});
+
+test('question-bank prompts are submitted through the existing authenticated assistant path', () => {
+  assert.match(chat, /input\.value=q/);
+  assert.match(chat, /db\.functions\.invoke\('hotel-assistant'/);
+  assert.match(chat, /Authorization:'Bearer '\+active\.access_token/);
+  assert.doesNotMatch(chat, /service_role|SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test('AI question categories do not claim unsupported autonomous execution', () => {
+  assert.match(chat, /Only authorized summaries are sent to Gemini/);
+  assert.match(chat, /AI can make mistakes/);
+});
