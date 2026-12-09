@@ -17,7 +17,7 @@ test('public landing page uses the shared, scoped hospitality visual system', ()
   assert.match(styles, /\.public-landing\s+\.hero-grid/);
   assert.match(styles, /\.public-landing\s+\.hero h1\s*\{[^}]*font-size:\s*clamp\(42px,\s*3\.8vw,\s*54px\)/s);
   assert.doesNotMatch(styles, /productos-badge/i);
-  assert.match(serviceWorker, /ihotel-static-v30/);
+  assert.match(serviceWorker, /ihotel-static-v31/);
   assert.match(serviceWorker, /'\/tailadmin-ihotel\.css'/);
 });
 
