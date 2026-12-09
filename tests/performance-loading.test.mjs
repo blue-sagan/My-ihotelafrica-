@@ -36,14 +36,14 @@ test('repeat admin visits cache the application shell scripts without preloading
 test('the QR generator is downloaded only when a table QR is requested', () => {
   assert.ok(!app.includes('src="qrcode.js"'));
   assert.match(mainSource, /function ensureQRCode\(/);
-  assert.match(mainSource, /await ensureQRCode\(\)/);
+  assert.match(mainSource, /await Promise\.all\(\[ensureQRCode\(\),ensureHotelLogo\(property\.id\)\]\)/);
 });
 
 test('workspace startup reuses the first hotel query unless an invitation was actually claimed', () => {
   const load = mainSource.match(/async function load\(\)[\s\S]*?\n\nfunction setup\(\)/)?.[0] || '';
-  assert.match(load, /let list=preList/);
+  assert.match(load, /let list=preRead\.data\|\|\[\]/);
   assert.match(load, /if\(Number\(claimed\.data\)>0\)/);
-  assert.match(load, /const refreshed=await db\.from\('hotels'\)\.select\('\*'\)/);
+  assert.match(load, /let refreshed=await db\.from\('hotels'\)\.select\('id,owner_id,name,mode,suspended_at,billing_blocked_at'\)/);
 });
 
 test('hotel logo data is excluded from the blocking workspace query and loaded on demand', () => {
