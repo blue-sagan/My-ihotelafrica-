@@ -93,3 +93,7 @@ test('first-time setup can configure rooms, dining tables, menu, opening stock a
   assert.match(operations, /hotel_staff/);
   assert.match(operations, /Manager/);
 });
+
+test('first-time setup accepts menu, stock or staff-only provisioning without requiring rooms or tables', () => {
+  assert.match(chat, /rooms\+tables\+menuItems\.length\+stockItems\.length\+staffProfiles\.length===0/);
+});
