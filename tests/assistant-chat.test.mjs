@@ -71,3 +71,7 @@ test('bulk hotel setup validates counts and never silently overwrites existing r
   assert.match(operations, /hotel_tables/);
   assert.match(operations, /rollback/);
 });
+
+test('new hotel owners land in the AI setup assistant after creating their workspace', () => {
+  assert.match(html, /tab='assistant';await load\(\)/);
+});
