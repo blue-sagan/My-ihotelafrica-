@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
 const landing = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const app = await readFile(new URL('../app.html', import.meta.url), 'utf8');
+const app = (await readFile(new URL('../app.html', import.meta.url), 'utf8')) + '\n' + (await readFile(new URL('../app-main.js', import.meta.url), 'utf8'));
 const paymentUi = await readFile(new URL('../payment-ui.js', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../tailadmin-ihotel.css', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
