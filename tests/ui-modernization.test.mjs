@@ -18,7 +18,7 @@ test('public landing page uses the shared, scoped hospitality visual system', ()
   assert.match(styles, /\.public-landing\s+\.hero h1\s*\{[^}]*font-size:\s*clamp\(42px,\s*3\.8vw,\s*54px\)/s);
   assert.doesNotMatch(styles, /productos-badge/i);
   assert.match(serviceWorker, /ihotel-static-v32/);
-  assert.match(serviceWorker, /'\/tailadmin-ihotel\.css'/);
+  assert.ok(serviceWorker.includes('"/tailadmin-ihotel.css"'));
 });
 
 test('app downloads live on their own page and are removed from the landing hero', async () => {
