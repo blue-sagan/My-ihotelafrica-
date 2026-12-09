@@ -54,6 +54,9 @@ function renderHotelSetup(prefill={}){
  <label>Dining tables to add <input name="table_count" type="number" min="0" max="100" value="${prefill.tables||0}" required></label>
  <label>Seats per table <input name="table_seats" type="number" min="1" max="100" value="4" required></label>
  <label>Dining zone <input name="table_zone" maxlength="100" value="Main dining" required></label>
+ <label style="grid-column:1/-1">Menu items (optional) · one per line: Name | Category | Price (KES)<textarea name="menu_items" rows="3" placeholder="Tea | Beverages | 100&#10;Chicken stew | Main course | 650"></textarea></label>
+ <label style="grid-column:1/-1">Opening stock (optional) · one per line: Name | Category | Unit | Quantity | Reorder level | Unit cost (KES)<textarea name="stock_items" rows="3" placeholder="Cooking oil | Kitchen | litre | 20 | 5 | 300"></textarea></label>
+ <label style="grid-column:1/-1">Staff profiles (optional) · one per line: Name | Role (Waiter, Kitchen, Reception, Housekeeping or Other)<textarea name="staff_profiles" rows="3" placeholder="Jane Doe | Reception&#10;John Kamau | Waiter"></textarea></label>
  </div>
  ${hotel.mode==='hotel_only'?'<p class="muted">Restaurant tables are disabled for this hotel type.</p>':''}
  ${hotel.mode==='fast_food_only'?'<p class="muted">Guest rooms are disabled for restaurant-only workspaces.</p>':''}
@@ -68,20 +71,30 @@ function renderHotelSetup(prefill={}){
  form.onsubmit=async e=>{
   e.preventDefault();const d=Object.fromEntries(new FormData(form));const rooms=Number(d.room_count),tables=Number(d.table_count),rate=Number(d.room_rate),floor=Number(d.room_floor),capacity=Number(d.room_capacity),seats=Number(d.table_seats);
   const err=card.querySelector('#ai-setup-error');
+  const parseLines=(raw,columns,label)=>{const lines=String(raw||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);if(lines.length>MAX_BULK_SETUP)throw Error(label+' supports up to 100 lines.');return lines.map((line,index)=>{const parts=line.split('|').map(x=>x.trim());if(parts.length!==columns||parts.some(x=>!x))throw Error(label+' line '+(index+1)+' must contain '+columns+' fields separated by |.');return parts;});};
+  let menuItems=[],stockItems=[],staffProfiles=[];
+  try{
+   menuItems=parseLines(d.menu_items,3,'Menu items').map(([name,category,price])=>({name,category,price:Number(price),prep_mins:10}));
+   stockItems=parseLines(d.stock_items,6,'Opening stock').map(([name,category,unit,quantity,low_stock,unit_cost])=>({name,category,unit,quantity:Number(quantity),low_stock:Number(low_stock),unit_cost:Number(unit_cost)}));
+   staffProfiles=parseLines(d.staff_profiles,2,'Staff profiles').map(([name,role])=>({name,role}));
+   if(menuItems.some(x=>!x.name||x.name.length>120||x.category.length>80||!Number.isFinite(x.price)||x.price<0))throw Error('Menu item names, categories and prices must be valid.');
+   if(stockItems.some(x=>x.name.length>120||x.category.length>80||x.unit.length>40||![x.quantity,x.low_stock,x.unit_cost].every(v=>Number.isFinite(v)&&v>=0)))throw Error('Opening stock values must be valid non-negative numbers.');
+   if(staffProfiles.some(x=>x.name.length>100||!['Waiter','Kitchen','Reception','Housekeeping','Other'].includes(x.role)))throw Error('Staff roles must be Waiter, Kitchen, Reception, Housekeeping or Other.');
+  }catch(parseError){err.textContent=parseError.message;return;}
   if(!Number.isInteger(rooms)||!Number.isInteger(tables)||rooms<0||tables<0||rooms>MAX_BULK_SETUP||tables>MAX_BULK_SETUP||rooms+tables===0||!d.room_type.trim()||d.room_type.length>100||!Number.isFinite(rate)||rate<0||!Number.isInteger(floor)||floor<0||floor>999||!Number.isInteger(capacity)||capacity<1||capacity>100||!Number.isInteger(seats)||seats<1||seats>100||!d.table_zone.trim()||d.table_zone.length>100){err.textContent='Check the counts and setup details. Each count must be between 0 and 100.';return;}
-  if(!confirm('Create '+rooms+' room(s) and '+tables+' dining table(s) for '+hotel.name+'? Existing records will not be changed.'))return;
+  if(!confirm('Create '+rooms+' room(s), '+tables+' table(s), '+menuItems.length+' menu item(s), '+stockItems.length+' stock item(s) and '+staffProfiles.length+' staff profile(s) for '+hotel.name+'? Existing records will not be changed.'))return;
   const targetHotel=hotelId;form.querySelectorAll('button,input').forEach(x=>x.disabled=true);err.textContent='Verifying your sign-in and hotel permissions…';
   try{
    const auth=await db.auth.getSession();const active=auth.data?.session;
    if(!active?.access_token||active.user.id!==session.user.id)throw Error('Your sign-in has expired. Sign in again.');
    if(!current()||hotel.id!==targetHotel||!isManagement())throw Error('Your hotel or permissions changed. Reopen the assistant and try again.');
-   const payload={hotel_id:targetHotel,rooms:rooms?{count:rooms,room_type:d.room_type.trim(),rate,floor,capacity}:null,tables:tables?{count:tables,seats,zone:d.table_zone.trim()}:null};
+   const payload={hotel_id:targetHotel,rooms:rooms?{count:rooms,room_type:d.room_type.trim(),rate,floor,capacity}:null,tables:tables?{count:tables,seats,zone:d.table_zone.trim()}:null,menu_items:menuItems,stock_items:stockItems,staff_profiles:staffProfiles};
    const result=await db.functions.invoke('hotel-operations',{headers:{Authorization:'Bearer '+active.access_token},body:payload});
    if(result.error){let detail='Hotel setup could not be completed.';try{const body=await result.error.context?.json();if(body?.error)detail=body.error;}catch{}throw Error(detail);}
    if(result.data?.error)throw Error(result.data.error);
-   const madeRooms=result.data?.created?.rooms||0,madeTables=result.data?.created?.tables||0;
-   card.remove();message('assistant','Setup completed. Created '+madeRooms+' room(s) and '+madeTables+' dining table(s). Existing records were left unchanged. You can now continue configuring your menu, staff, rates and other hotel settings.');
-   status.textContent='Hotel setup saved successfully · '+(madeRooms+madeTables)+' records created.';
+   const created=result.data?.created||{},madeRooms=created.rooms||0,madeTables=created.tables||0,madeMenu=created.menu_items||0,madeStock=created.stock_items||0,madeStaff=created.staff_profiles||0;
+   card.remove();message('assistant','Setup completed. Created '+madeRooms+' room(s), '+madeTables+' table(s), '+madeMenu+' menu item(s), '+madeStock+' opening stock item(s) and '+madeStaff+' staff profile(s). Staff profiles do not yet have login access; provision their logins from Staff. Existing records were left unchanged.');
+   status.textContent='Hotel setup saved successfully · '+(madeRooms+madeTables+madeMenu+madeStock+madeStaff)+' records created.';
   }catch(error){err.textContent='Setup was not fully completed: '+(error.message||'Permission or database error')+'. If rooms were saved before a table error, those rooms remain saved; review the Rooms and Tables sections before retrying.';form.querySelectorAll('button,input').forEach(x=>x.disabled=false);}
  };
 }
