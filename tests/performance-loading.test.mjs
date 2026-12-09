@@ -28,5 +28,5 @@ test('repeat admin visits cache the application shell scripts without preloading
   assert.match(serviceWorker, /ihotel-static-v30/);
   assert.ok(serviceWorker.includes('"/app-main.js"'));
   assert.ok(serviceWorker.includes('"/supabase-js-2.49.10.min.js"'));
-  assert.doesNotMatch(serviceWorker, /exceljs\\.min\\.js/);
+  assert.ok(!serviceWorker.includes('exceljs.min.js'));
 });
