@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const chat = readFileSync(new URL('../assistant-panel.js', import.meta.url), 'utf8');
 const operations = readFileSync(new URL('../supabase/functions/hotel-operations/index.ts', import.meta.url), 'utf8');
 
