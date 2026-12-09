@@ -44,3 +44,9 @@ test('workspace startup reuses the first hotel query unless an invitation was ac
   assert.match(load, /if\(Number\(claimed\.data\)>0\)/);
   assert.match(load, /const refreshed=await db\.from\('hotels'\)\.select\('\*'\)/);
 });
+
+test('hotel logo data is excluded from the blocking workspace query and loaded on demand', () => {
+  assert.match(mainSource, /select\('id,owner_id,name,mode,suspended_at,billing_blocked_at'\)/);
+  assert.match(mainSource, /async function ensureHotelLogo\(/);
+  assert.match(mainSource, /await ensureHotelLogo\(/);
+});
