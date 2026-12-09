@@ -7,18 +7,18 @@ const main = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const stock = readFileSync(new URL('../stock-feature.js', import.meta.url), 'utf8');
 
 test('admin app scripts are deferred and the main application runs as an external ordered script', () => {
-  const scripts = [...app.matchAll(/<script\\b([^>]*)>/gi)].map(match => match[1]);
-  const external = scripts.filter(attrs => /\\bsrc=/.test(attrs));
+  const scripts = [...app.matchAll(/<script\b([^>]*)>/gi)].map(match => match[1]);
+  const external = scripts.filter(attrs => /\bsrc=/.test(attrs));
   assert.ok(external.length > 0);
-  assert.ok(external.every(attrs => /\\bdefer\\b/.test(attrs)), 'every external script should be deferred');
-  assert.match(app, /<script\\s+defer\\s+src=["']\\/app-main\\.js["']><\\/script>/);
-  assert.doesNotMatch(app, /<script>\\s*if \\('serviceWorker'/);
+  assert.ok(external.every(attrs => /\bdefer\b/.test(attrs)), 'every external script should be deferred');
+  assert.match(app, /<script\s+defer\s+src=["']\/app-main\.js["']><\/script>/);
+  assert.doesNotMatch(app, /<script>\s*if \('serviceWorker'/);
   assert.ok(main.length > 100000, 'the application entry point should be preserved after extraction');
 });
 
 test('the 900 KB Excel workbook engine is loaded only when an XLSX file is opened', () => {
-  assert.doesNotMatch(app, /<script[^>]+src=["']exceljs\\.min\\.js["']/i);
-  assert.match(stock, /async function ensureExcelJS\\(/);
-  assert.match(stock, /await ensureExcelJS\\(\\)/);
-  assert.match(stock, /exceljs\\.min\\.js/);
+  assert.doesNotMatch(app, /<script[^>]+src=["']exceljs\.min\.js["']/i);
+  assert.match(stock, /async function ensureExcelJS\(/);
+  assert.match(stock, /await ensureExcelJS\(\)/);
+  assert.match(stock, /exceljs\.min\.js/);
 });
