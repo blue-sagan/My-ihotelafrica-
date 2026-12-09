@@ -83,3 +83,13 @@ test('natural-language setup parser supports combined room and table requests an
   assert.match(chat, /planned\.rooms\|\|0/);
   assert.match(chat, /planned\.tables\|\|0/);
 });
+
+test('first-time setup can configure rooms, dining tables, menu, opening stock and staff profiles', () => {
+  assert.match(chat, /Menu items/);
+  assert.match(chat, /Opening stock/);
+  assert.match(chat, /Staff profiles/);
+  assert.match(operations, /hotel_menu/);
+  assert.match(operations, /hotel_stock_batches/);
+  assert.match(operations, /hotel_staff/);
+  assert.match(operations, /Manager/);
+});
