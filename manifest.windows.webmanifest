@@ -129,5 +129,46 @@
         ]
       }
     }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+ihotel",
+      "url": "/app?ihotel-protocol=%s"
+    }
+  ],
+  "share_target": {
+    "action": "/app?tab=assistant",
+    "method": "GET",
+    "params": {
+      "title": "shared_title",
+      "text": "shared_text",
+      "url": "shared_url"
+    }
+  },
+  "widgets": [
+    {
+      "name": "iHotel Quick Actions",
+      "short_name": "iHotel",
+      "description": "Open key iHotel hotel operations screens from the Windows Widgets Board.",
+      "tag": "ihotel-quick-actions",
+      "template": "ihotel-quick-actions",
+      "ms_ac_template": "/widgets/quick-actions-template.json",
+      "screenshots": [
+        {
+          "src": "/pwa-assets/widget-quick-actions.png",
+          "sizes": "600x400",
+          "label": "iHotel Quick Actions widget"
+        }
+      ],
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "auth": false,
+      "multiple": false
+    }
   ]
 }
