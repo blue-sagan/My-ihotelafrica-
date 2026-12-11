@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "iHotel \u2014 Hotel Management",
+  "name": "iHotel — Hotel Management",
   "short_name": "iHotel",
   "description": "iHotel helps hotel administrators manage rooms, reservations, tables and a shared menu. Guests can view available menu items using table QR codes.",
   "start_url": "/",
@@ -35,14 +35,14 @@
   ],
   "screenshots": [
     {
-      "src": "/screenshots/desktop.png",
+      "src": "/pwa-assets/desktop.png",
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
       "label": "iHotel guest menu with demonstration data"
     },
     {
-      "src": "/screenshots/mobile.png",
+      "src": "/pwa-assets/mobile.png",
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
