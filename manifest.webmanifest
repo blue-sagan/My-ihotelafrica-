@@ -128,5 +128,20 @@
         ]
       }
     }
-  ]
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+ihotel",
+      "url": "/app?ihotel-protocol=%s"
+    }
+  ],
+  "share_target": {
+    "action": "/app?tab=assistant",
+    "method": "GET",
+    "params": {
+      "title": "shared_title",
+      "text": "shared_text",
+      "url": "shared_url"
+    }
+  }
 }
