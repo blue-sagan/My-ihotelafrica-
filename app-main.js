@@ -1,5 +1,67 @@
 
-if ('serviceWorker' in navigator && window.isSecureContext) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('Service worker registration failed:', err))); }
+async function registerIHotelBackgroundTasks(registration) {
+  if (registration.sync && typeof registration.sync.register === 'function') {
+    try { await registration.sync.register('ihotel-shell-refresh'); } catch (error) {
+      // Background Sync is optional and can be disabled by the browser or device.
+    }
+  }
+  if (registration.periodicSync && typeof registration.periodicSync.register === 'function' &&
+      navigator.permissions && typeof navigator.permissions.query === 'function') {
+    try {
+      const permission = await navigator.permissions.query({ name: 'periodic-background-sync' });
+      if (permission.state === 'granted') {
+        await registration.periodicSync.register('ihotel-public-assets-refresh', {
+          minInterval: 24 * 60 * 60 * 1000
+        });
+      }
+    } catch (error) {
+      // Periodic Background Sync is experimental and not available in every browser.
+    }
+  }
+}
+
+const ihotelServiceWorkerReady = window.__ihotelServiceWorkerReady ||
+  (('serviceWorker' in navigator && window.isSecureContext)
+    ? navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    : Promise.resolve(null));
+
+ihotelServiceWorkerReady.then(registration => {
+  if (registration) registerIHotelBackgroundTasks(registration);
+}).catch(error => console.warn('iHotel service worker registration failed:', error));
+
+function attachLaunchedStockFile() {
+  const file = window.__ihotelPendingStockFile;
+  const picker = document.getElementById('stock-file');
+  const review = document.getElementById('stock-review');
+  if (!file || !picker || !review || typeof DataTransfer === 'undefined') return false;
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  picker.files = transfer.files;
+  delete window.__ihotelPendingStockFile;
+  review.click(); // Parses and previews only; adding stock still requires confirmation.
+  return true;
+}
+
+window.addEventListener('ihotel-stock-file-picker-ready', attachLaunchedStockFile);
+if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
+  window.launchQueue.setConsumer(async launchParams => {
+    const handle = launchParams.files && launchParams.files[0];
+    if (!handle || typeof handle.getFile !== 'function') return;
+    try {
+      const file = await handle.getFile();
+      if (!/\\.(csv|xlsx)$/i.test(file.name) || file.size > 1048576) {
+        flash('iHotel accepts CSV or XLSX stock files up to 1 MB.');
+        return;
+      }
+      window.__ihotelPendingStockFile = file;
+      if (!attachLaunchedStockFile()) {
+        flash('Stock file received. Sign in with stock access to review it.');
+      }
+    } catch (error) {
+      flash('iHotel could not read the file you opened.');
+    }
+  });
+}
 const URL_BASE='https://uckdgzsfsrpjpskybwnp.supabase.co', PUBLIC_KEY='sb_publishable_rUSwlrWJxSXfRrrUaYOUhQ_2fURQ7I0';
 const networkStatus=document.getElementById('network-status');
 function updateNetworkStatus(){networkStatus.hidden=navigator.onLine!==false;networkStatus.textContent=networkStatus.hidden?'':'You appear to be offline. Reconnect before saving changes or sending an order. If a request was already sent, check its status before retrying.'}
