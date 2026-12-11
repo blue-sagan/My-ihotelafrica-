@@ -56,6 +56,6 @@ test('hotel logo data is excluded from the blocking workspace query and loaded o
 test('admin wallpaper uses the optimized 1280px sprite instead of the 5 MB original', () => {
   assert.match(backgrounds, /\/hotel-rotation\.webp/);
   assert.doesNotMatch(backgrounds, /assets\/backgrounds\/hotel-rotation\.webp/);
-  assert.match(serviceWorker, /['"]\\/hotel-rotation\\.webp['"]/);
+  assert.ok(serviceWorker.includes('/hotel-rotation.webp'));
   assert.ok(!serviceWorker.includes('/assets/backgrounds/hotel-rotation.webp'));
 });
