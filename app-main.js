@@ -69,7 +69,51 @@ window.addEventListener('offline',updateNetworkStatus);window.addEventListener('
 setTimeout(()=>{const n=document.getElementById('initial-loading');if(n)n.textContent='Still loading. Your connection may be slow; check your internet if this continues.'},8000);
 document.addEventListener('invalid',e=>{const el=e.target;if(!el.matches('input,select,textarea')||!el.parentNode)return;let note=el.parentNode.querySelector('.field-error');if(!note){note=document.createElement('span');note.className='field-error';note.setAttribute('role','alert');el.insertAdjacentElement('afterend',note)}note.textContent=el.validationMessage||'Check this field and try again.';el.setAttribute('aria-invalid','true')},true);
 document.addEventListener('input',e=>{const el=e.target;if(el.matches('input,select,textarea')&&el.checkValidity()){el.removeAttribute('aria-invalid');const note=el.parentNode?.querySelector('.field-error');if(note)note.remove()}});
-const app=document.getElementById('app'), out=document.getElementById('logout'), ownPasswordButton=document.getElementById('my-password'), teamChatShortcut=document.getElementById('team-chat-shortcut');let db,session,hotel,tab=(()=>{try{const t=new URLSearchParams(location.search).get('tab');return t&&/^[a-z-]{1,40}$/.test(t)?t:'overview'}catch{return 'overview'}})(),role='Admin',staffChoices=[];const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=document.getElementById('app'), out=document.getElementById('logout'), ownPasswordButton=document.getElementById('my-password'), teamChatShortcut=document.getElementById('team-chat-shortcut');function protocolTab(value) {
+  if (!value) return '';
+  try {
+    const target = new URL(value);
+    if (target.protocol !== 'web+ihotel:') return '';
+    const route = (target.hostname || target.pathname.replace(/^\\/+/, '')).toLowerCase();
+    const routes = {
+      home: 'overview', dashboard: 'overview', overview: 'overview',
+      room: 'rooms', rooms: 'rooms',
+      booking: 'reservations', bookings: 'reservations', reservation: 'reservations', reservations: 'reservations',
+      order: 'orders', orders: 'orders',
+      table: 'tables', tables: 'tables',
+      stock: 'stock'
+    };
+    return routes[route] || '';
+  } catch {
+    return '';
+  }
+}
+function captureIncomingShare() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const title = (params.get('shared_title') || '').slice(0, 200);
+    const text = (params.get('shared_text') || '').slice(0, 4000);
+    const url = (params.get('shared_url') || '').slice(0, 2000);
+    if (!title && !text && !url) return null;
+    const payload = { title, text, url, receivedAt: Date.now() };
+    try { sessionStorage.setItem('ihotel-pending-share', JSON.stringify(payload)); } catch {}
+    params.delete('shared_title');
+    params.delete('shared_text');
+    params.delete('shared_url');
+    const query = params.toString();
+    history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
+    return payload;
+  } catch {
+    return null;
+  }
+}
+const initialIncomingShare = captureIncomingShare();
+let db,session,hotel,tab=(()=>{try{
+  const params = new URLSearchParams(location.search);
+  const fromProtocol = protocolTab(params.get('ihotel-protocol'));
+  const requested = fromProtocol || params.get('tab');
+  return requested && /^[a-z-]{1,40}$/.test(requested) ? requested : 'overview';
+}catch{return 'overview'}})(),role='Admin',staffChoices=[];const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isManagement=()=>role==='Admin'||role==='Manager';
 const field=(label,name,type='text',attrs='')=>`<div class="field"><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" ${attrs}></div>`;
 function error(msg){const el=document.getElementById('error');if(el)el.textContent=msg}
@@ -202,7 +246,7 @@ function tabNav(tabs){
 }
 async function dashboard(){if(tab==='stock'&&document.querySelector('.stock-sheet')&&window.stockSheetController?.hotelId===hotel?.id&&(window.stockSheetController.isDirty()||window.stockSheetController.isBusy()))return;document.body.classList.add('workspace-mode');syncMenuShortcut();syncAssistantBubble();out.hidden=false;if(tab!=='floor'&&typeof teardownFloorPlan==='function')teardownFloorPlan();if(tab==='team-chat'){app.innerHTML='<div id="team-chat-mount"></div>';bindWorkspace();await window.iHotelTeamChat.render('team-chat-mount',{db,hotel,role,session});return}if(role==='Housekeeping'&&typeof housekeeperDashboard==='function')return housekeeperDashboard();if(role==='Waiter'&&hotel.mode==='hotel_only'){app.innerHTML=`<div class="panel"><h1>${esc(hotel.name)}</h1><p>Table service is not enabled for this hotel.</p>${workspacePicker()}</div>`;bindWorkspace();return}if(!['Admin','Manager','Kitchen','Waiter'].includes(role)){app.innerHTML=`<div class="panel"><h1>${esc(hotel.name)}</h1><p>Your ${esc(role)} account is active. No operational access is assigned to this role yet.</p>${workspacePicker()}</div>`;bindWorkspace();return}if(tab==='attention'||tab==='my-record'){app.innerHTML=tab==='attention'?`<div id="att-mount"></div><div id="zone-mount"></div><div id="speed-mount"></div><div id="ppe-mount"></div>`:`<div id="att-mount"></div>`;bindWorkspace();if(tab==='attention'){await window.iHotelAttention.renderServiceWatch('att-mount');if(window.iHotelZones){await window.iHotelZones.renderZoneWatch('zone-mount');await window.iHotelZones.renderServiceSpeed('speed-mount');await window.iHotelZones.renderPpePanel('ppe-mount');}}else await window.iHotelAttention.renderMyRecord('att-mount');return}
  const source=sources[tab]||sources.tables;let query=db.from(source).select('*').eq('hotel_id',hotel.id).order(tab==='activity'?'occurred_at':'created_at',{ascending:false});if(tab==='activity')query=query.limit(100);let {data,error:err}=(tab==='assistant'||(tab==='overview'&&isManagement()))?{data:[],error:null}:await query;if(err){app.innerHTML=`<div class="panel error">${esc(err.message)}</div>`;return}currentItems=data||[];if(tab==='staff'&&isManagement()){let u=await db.rpc('staff_portal_usernames',{p_hotel:hotel.id});if(!u.error){let names=new Map((u.data||[]).map(x=>[x.staff_id,x.username]));currentItems.forEach(x=>x.portal_username=names.get(x.id)||null)}}if(tab==='reservations'){let r=await db.from('hotel_rooms').select('id,number,room_type').eq('hotel_id',hotel.id).order('number');if(r.error){app.innerHTML=`<div class="panel error">${esc(r.error.message)}</div>`;return}roomChoices=r.data}if(tab==='tables'){let r=await db.from('hotel_staff').select('id,name').eq('hotel_id',hotel.id);staffChoices=r.error?[]:r.data}
-const dining=hotel.mode!=='hotel_only';const tabs=role==='Kitchen'?[['overview','Overview'],['menu','Menu'],...(dining?[['orders','Orders']]:[]),['my-record','My record'],['assistant','iHotel AI'],['team-chat','Team chat']]:role==='Waiter'?[['tables','My tables'],['floor','Floor plan'],['menu','Available menu'],['orders','Orders'],['my-record','My record'],['assistant','iHotel AI'],['team-chat','Team chat']]:[['overview','Overview'],['team-chat','Team chat'], ...(dining?[['orders','Orders'],['tables','Tables'],['floor','Floor plan']]:[]),['attention','Service watch'],['staff','Staff'],['menu','Menu'],['menu-design','Menu design'],['stock','Stock'],['guests','Guests'],['reports','Reports'],['activity','Activity'],...(hotel.mode!=='fast_food_only'?[['rooms','Rooms'],['reservations','Reservations'],['housekeeping','Housekeeping'],['distribution','Distribution']]:[]),['settings','Hotel settings'],['assistant','iHotel AI']];if(tab!=='assistant'&&!tabs.some(t=>t[0]===tab)){tab=tabs[0][0];return dashboard()}app.innerHTML=`<p class="muted">${esc(role.toUpperCase())} WORKSPACE</p>${workspacePicker()}<span id="hotel-logo-slot">${hotel.logo_data?`<img src="${esc(hotel.logo_data)}" alt="Hotel logo" style="max-width:110px;max-height:70px;object-fit:contain">`:''}</span><h1>${esc(hotel.name)}</h1><p class="muted">Manage your hotel workspace.</p><dialog id="workspace-drawer" aria-label="Workspace menu"><div class="workspace-drawer-heading"><strong>Workspace menu</strong><button type="button" id="workspace-drawer-close" aria-label="Close workspace menu">×</button></div><nav class="tabs" id="workspace-nav" aria-label="Workspace sections">${tabNav(tabs)}</nav></dialog><div id="view"></div>`;bindWorkspace();bindWorkspaceDrawer();const logoHotelId=hotel.id;ensureHotelLogo(logoHotelId).then(logo=>{if(logo&&hotel?.id===logoHotelId){const slot=document.getElementById('hotel-logo-slot');if(slot)slot.innerHTML=`<img src="${esc(logo)}" alt="Hotel logo" style="max-width:110px;max-height:70px;object-fit:contain">`;}}).catch(()=>{});document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{closeWorkspaceDrawer();tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');tab==='settings'?settings():dashboard()});document.getElementById('view').innerHTML=(tab==='floor'?'<section class="panel floor-board" id="floor-panel"><p class="muted">Loading floor plan…</p></section>':'')+(tab==='overview'&&isManagement()?'<section class="panel" id="overview-counts" aria-live="polite">Loading property summary…</section>':'')+(tab==='distribution'?'<div id="distribution-mount"></div>':'')+(tab==='menu-design'?'<section class="panel" id="menu-designer">Loading menu design…</section>':tab==='stock'?'<section class="panel" id="stock-panel">Loading stock…</section>':(tab==='assistant'?'<section class="panel" id="assistant-panel"></section>':tab==='floor'?'':renderList(currentItems)));if(tab==='floor'&&typeof renderFloorPlan==='function')renderFloorPlan();if(tab==='housekeeping'&&typeof loadCareTasks==='function'){bindRoomWorkflow(currentItems);loadCareTasks();}if(tab==='menu-design')loadMenuDesigner();if(tab==='stock')await renderStockPanel();if(tab==='assistant')renderAssistantPanel();if(tab==='distribution'&&window.iHotelDistribution)window.iHotelDistribution.renderDistribution('distribution-mount',{db,hotelId:hotel.id});if(tab==='overview'&&isManagement()){loadOverviewCounts(hotel.id);lastOverviewRefresh=Date.now();}if(tab==='reports'&&isManagement())loadReport(hotel.id);if(tab==='reports'&&isManagement()&&typeof renderFloorReport==='function')renderFloorReport();let form=document.getElementById('add');if(form)form.onsubmit=add;enhanceForms();if(tab==='menu')bindMenuWorkspace();document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>remove(b.dataset.remove));document.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>downloadQR(b.dataset.qr));document.querySelectorAll('[data-edit-menu]').forEach(b=>b.onclick=()=>editMenu(b.dataset.editMenu));document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.toggle));document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancelReservation(b.dataset.cancel));document.querySelectorAll('[data-status]').forEach(b=>b.onchange=()=>changeTableStatus(b.dataset.status,b.value));document.querySelectorAll('[data-active]').forEach(b=>b.onclick=()=>toggleStaff(b.dataset.active));document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>editStaffRole(b.dataset.role));document.querySelectorAll('[data-staff-name]').forEach(b=>b.onclick=()=>editStaffName(b.dataset.staffName));document.querySelectorAll('[data-staff-email]').forEach(b=>b.onclick=()=>editStaffEmail(b.dataset.staffEmail));document.querySelectorAll('[data-reset-staff]').forEach(b=>b.onclick=()=>resetStaff(b.dataset.resetStaff));document.querySelectorAll('[data-set-staff-password]').forEach(b=>b.onclick=()=>showStaffPassword(b.dataset.setStaffPassword));document.querySelectorAll('[data-create-staff-login]').forEach(b=>b.onclick=()=>showStaffProvision(b.dataset.createStaffLogin));document.querySelectorAll('[data-room-status]').forEach(b=>b.onchange=()=>changeRoomStatus(b.dataset.roomStatus,b.value));document.querySelectorAll('[data-res-action]').forEach(b=>b.onclick=()=>reservationAction(b.dataset.id,b.dataset.resAction));document.querySelectorAll('[data-edit-item]').forEach(b=>b.onclick=()=>editItem(b.dataset.editItem));document.querySelectorAll('[data-edit-guest]').forEach(b=>b.onclick=()=>editGuest(b.dataset.editGuest));document.querySelectorAll('[data-care]').forEach(b=>b.onclick=()=>editCare(b.dataset.care));document.querySelectorAll('[data-order-status]').forEach(b=>b.onchange=()=>setOrderStatus(b.dataset.orderStatus,b.value));document.querySelectorAll('[data-print-staff-bill]').forEach(b=>b.onclick=()=>printStaffBill(b.dataset.printStaffBill));bindOrderControls();configureAutoRefresh();}
+const dining=hotel.mode!=='hotel_only';const tabs=role==='Kitchen'?[['overview','Overview'],['menu','Menu'],...(dining?[['orders','Orders']]:[]),['my-record','My record'],['assistant','iHotel AI'],['team-chat','Team chat']]:role==='Waiter'?[['tables','My tables'],['floor','Floor plan'],['menu','Available menu'],['orders','Orders'],['my-record','My record'],['assistant','iHotel AI'],['team-chat','Team chat']]:[['overview','Overview'],['team-chat','Team chat'], ...(dining?[['orders','Orders'],['tables','Tables'],['floor','Floor plan']]:[]),['attention','Service watch'],['staff','Staff'],['menu','Menu'],['menu-design','Menu design'],['stock','Stock'],['guests','Guests'],['reports','Reports'],['activity','Activity'],...(hotel.mode!=='fast_food_only'?[['rooms','Rooms'],['reservations','Reservations'],['housekeeping','Housekeeping'],['distribution','Distribution']]:[]),['settings','Hotel settings'],['assistant','iHotel AI']];if(tab!=='assistant'&&!tabs.some(t=>t[0]===tab)){tab=tabs[0][0];return dashboard()}app.innerHTML=`<p class="muted">${esc(role.toUpperCase())} WORKSPACE</p>${workspacePicker()}<span id="hotel-logo-slot">${hotel.logo_data?`<img src="${esc(hotel.logo_data)}" alt="Hotel logo" style="max-width:110px;max-height:70px;object-fit:contain">`:''}</span><h1>${esc(hotel.name)}</h1><p class="muted">Manage your hotel workspace.</p><dialog id="workspace-drawer" aria-label="Workspace menu"><div class="workspace-drawer-heading"><strong>Workspace menu</strong><button type="button" id="workspace-drawer-close" aria-label="Close workspace menu">×</button></div><nav class="tabs" id="workspace-nav" aria-label="Workspace sections">${tabNav(tabs)}</nav></dialog><div id="view"></div>`;bindWorkspace();bindWorkspaceDrawer();const logoHotelId=hotel.id;ensureHotelLogo(logoHotelId).then(logo=>{if(logo&&hotel?.id===logoHotelId){const slot=document.getElementById('hotel-logo-slot');if(slot)slot.innerHTML=`<img src="${esc(logo)}" alt="Hotel logo" style="max-width:110px;max-height:70px;object-fit:contain">`;}}).catch(()=>{});document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{closeWorkspaceDrawer();tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');tab==='settings'?settings():dashboard()});document.getElementById('view').innerHTML=(tab==='floor'?'<section class="panel floor-board" id="floor-panel"><p class="muted">Loading floor plan…</p></section>':'')+(tab==='overview'&&isManagement()?'<section class="panel" id="overview-counts" aria-live="polite">Loading property summary…</section>':'')+(tab==='distribution'?'<div id="distribution-mount"></div>':'')+(tab==='menu-design'?'<section class="panel" id="menu-designer">Loading menu design…</section>':tab==='stock'?'<section class="panel" id="stock-panel">Loading stock…</section>':(tab==='assistant'?'<section class="panel" id="assistant-panel"></section>':tab==='floor'?'':renderList(currentItems)));if(tab==='floor'&&typeof renderFloorPlan==='function')renderFloorPlan();if(tab==='housekeeping'&&typeof loadCareTasks==='function'){bindRoomWorkflow(currentItems);loadCareTasks();}if(tab==='menu-design')loadMenuDesigner();if(tab==='stock')await renderStockPanel();if(tab==='assistant'){renderAssistantPanel();renderIncomingShare();}if(tab==='distribution'&&window.iHotelDistribution)window.iHotelDistribution.renderDistribution('distribution-mount',{db,hotelId:hotel.id});if(tab==='overview'&&isManagement()){loadOverviewCounts(hotel.id);lastOverviewRefresh=Date.now();}if(tab==='reports'&&isManagement())loadReport(hotel.id);if(tab==='reports'&&isManagement()&&typeof renderFloorReport==='function')renderFloorReport();let form=document.getElementById('add');if(form)form.onsubmit=add;enhanceForms();if(tab==='menu')bindMenuWorkspace();document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>remove(b.dataset.remove));document.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>downloadQR(b.dataset.qr));document.querySelectorAll('[data-edit-menu]').forEach(b=>b.onclick=()=>editMenu(b.dataset.editMenu));document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.toggle));document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancelReservation(b.dataset.cancel));document.querySelectorAll('[data-status]').forEach(b=>b.onchange=()=>changeTableStatus(b.dataset.status,b.value));document.querySelectorAll('[data-active]').forEach(b=>b.onclick=()=>toggleStaff(b.dataset.active));document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>editStaffRole(b.dataset.role));document.querySelectorAll('[data-staff-name]').forEach(b=>b.onclick=()=>editStaffName(b.dataset.staffName));document.querySelectorAll('[data-staff-email]').forEach(b=>b.onclick=()=>editStaffEmail(b.dataset.staffEmail));document.querySelectorAll('[data-reset-staff]').forEach(b=>b.onclick=()=>resetStaff(b.dataset.resetStaff));document.querySelectorAll('[data-set-staff-password]').forEach(b=>b.onclick=()=>showStaffPassword(b.dataset.setStaffPassword));document.querySelectorAll('[data-create-staff-login]').forEach(b=>b.onclick=()=>showStaffProvision(b.dataset.createStaffLogin));document.querySelectorAll('[data-room-status]').forEach(b=>b.onchange=()=>changeRoomStatus(b.dataset.roomStatus,b.value));document.querySelectorAll('[data-res-action]').forEach(b=>b.onclick=()=>reservationAction(b.dataset.id,b.dataset.resAction));document.querySelectorAll('[data-edit-item]').forEach(b=>b.onclick=()=>editItem(b.dataset.editItem));document.querySelectorAll('[data-edit-guest]').forEach(b=>b.onclick=()=>editGuest(b.dataset.editGuest));document.querySelectorAll('[data-care]').forEach(b=>b.onclick=()=>editCare(b.dataset.care));document.querySelectorAll('[data-order-status]').forEach(b=>b.onchange=()=>setOrderStatus(b.dataset.orderStatus,b.value));document.querySelectorAll('[data-print-staff-bill]').forEach(b=>b.onclick=()=>printStaffBill(b.dataset.printStaffBill));bindOrderControls();configureAutoRefresh();}
 async function loadOverviewCounts(hotelId){return renderCommandCentre(hotelId)}
 function workspacePicker(){let list=window.ihotelWorkspaces||[];return list.length>1?`<label for="workspace">Workspace</label><select id="workspace">${list.map(h=>`<option value="${esc(h.id)}" ${hotel.id===h.id?'selected':''}>${esc(h.name)}</option>`).join('')}</select>`:''}
 function bindWorkspace(){let el=document.getElementById('workspace');if(el)el.onchange=()=>{hotel=(window.ihotelWorkspaces||[]).find(h=>h.id===el.value);tab='tables';load()}}
@@ -663,6 +707,86 @@ function stopNotifications(){
   notifOpen=false;notifItems=[];notifNewest=null;
   let scrim=document.getElementById('notif-scrim');if(scrim)scrim.hidden=true;
   let t=document.getElementById('notif-toast');if(t)t.hidden=true;
+}
+
+
+function renderIncomingShare() {
+  let payload = initialIncomingShare;
+  if (!payload) {
+    try { payload = JSON.parse(sessionStorage.getItem('ihotel-pending-share') || 'null'); } catch {}
+  }
+  if (!payload) return;
+  const mount = document.getElementById('assistant-panel');
+  if (!mount || document.getElementById('ihotel-shared-content')) return;
+  const card = document.createElement('section');
+  card.id = 'ihotel-shared-content';
+  card.className = 'panel';
+  const heading = document.createElement('h2');
+  heading.textContent = 'Shared with iHotel';
+  const intro = document.createElement('p');
+  intro.textContent = 'Review this content before using it. iHotel has not sent it to the assistant or saved it to hotel records.';
+  intro.className = 'muted';
+  card.append(heading, intro);
+  if (payload.title) {
+    const title = document.createElement('strong');
+    title.textContent = payload.title;
+    card.append(title);
+  }
+  if (payload.text) {
+    const body = document.createElement('p');
+    body.textContent = payload.text;
+    card.append(body);
+  }
+  if (payload.url) {
+    const link = document.createElement('p');
+    const label = document.createElement('span');
+    label.textContent = 'Shared link: ';
+    link.append(label);
+    try {
+      const parsed = new URL(payload.url);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        const anchor = document.createElement('a');
+        anchor.href = parsed.href;
+        anchor.rel = 'noopener noreferrer';
+        anchor.target = '_blank';
+        anchor.textContent = parsed.href;
+        link.append(anchor);
+      } else {
+        const value = document.createElement('span');
+        value.textContent = payload.url;
+        link.append(value);
+      }
+    } catch {
+      const value = document.createElement('span');
+      value.textContent = payload.url;
+      link.append(value);
+    }
+    card.append(link);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.textContent = 'Copy shared content';
+  copy.onclick = async () => {
+    const value = [payload.title, payload.text, payload.url].filter(Boolean).join('\\n');
+    try {
+      await navigator.clipboard.writeText(value);
+      flash('Shared content copied. Paste it into the assistant when ready.');
+    } catch {
+      flash('Clipboard access is unavailable in this browser.');
+    }
+  };
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.textContent = 'Dismiss';
+  dismiss.onclick = () => {
+    try { sessionStorage.removeItem('ihotel-pending-share'); } catch {}
+    card.remove();
+  };
+  actions.append(copy, dismiss);
+  card.append(actions);
+  mount.parentNode.insertBefore(card, mount);
 }
 
 function billingInvoiceTable(s){
