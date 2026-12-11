@@ -8,11 +8,14 @@ Windows PC (recommended)
 ------------------------
 Install iHotel as a Progressive Web App (PWA) through Microsoft Edge:
 
-1. Open Microsoft Edge and visit https://ihotel.melyqratech.site/.
+1. Open Microsoft Edge and visit https://ihotel.melyqratech.site/app.
 2. In Edge, select Settings and more (...) > Apps > Install this site as an app.
    Edge may also show an install icon in the address bar when it recognises the PWA.
 3. Open edge://apps, select Details on iHotel, then pin it to Start, the taskbar,
    or create a desktop shortcut.
+
+The app page uses /manifest.windows.webmanifest with id and start_url set to /app.
+The public landing page retains the original site manifest.
 
 The app opens in its own window and uses the live Cloudflare-hosted iHotel site.
 Hotel operations require an internet connection. The website manifest and service
@@ -21,9 +24,9 @@ worker are already part of the production app.
 Microsoft Store release
 -----------------------
 A Store listing is a separate publishing step. The Windows Developer Program /
-Partner Center account must reserve the iHotel product name and provide its
+Partner Center account has reserved the **iHotel Africa** product name and provide its
 Package ID, Publisher ID, and Publisher display name. Those values are then used
-to package https://ihotel.melyqratech.site/ with PWA Builder and submit the
+to package https://ihotel.melyqratech.site/app with PWA Builder and submit the
 generated Windows package for Store certification.
 
 Do not substitute the Microsoft partnership approval for the Store app reservation:
