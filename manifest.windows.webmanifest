@@ -48,5 +48,123 @@
       "form_factor": "narrow",
       "label": "iHotel Africa hotel workspace on mobile"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Orders",
+      "short_name": "Orders",
+      "description": "Open the hotel orders workspace",
+      "url": "/app?tab=orders",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Rooms",
+      "short_name": "Rooms",
+      "description": "Manage hotel rooms",
+      "url": "/app?tab=rooms",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Stock",
+      "short_name": "Stock",
+      "description": "Review inventory and stock imports",
+      "url": "/app?tab=stock",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Tables",
+      "short_name": "Tables",
+      "description": "Open restaurant tables",
+      "url": "/app?tab=tables",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/app?tab=stock",
+      "accept": {
+        "text/csv": [
+          ".csv"
+        ],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+          ".xlsx"
+        ]
+      }
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+ihotel",
+      "url": "/app?protocol=%s"
+    }
+  ],
+  "share_target": {
+    "action": "/new-note",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "note_taking": {
+    "new_note_url": "/new-note"
+  },
+  "display_override": [
+    "window-controls-overlay",
+    "tabbed",
+    "standalone"
+  ],
+  "edge_side_panel": {
+    "preferred_width": 420
+  },
+  "widgets": [
+    {
+      "name": "iHotel Quick Actions",
+      "short_name": "iHotel",
+      "description": "Shortcuts to the iHotel hotel workspace. Sign-in is required to view hotel information.",
+      "tag": "ihotel-quick-actions",
+      "template": "ihotel-quick-actions",
+      "ms_ac_template": "/widgets/quick-actions-template.json",
+      "data": "/widgets/quick-actions-data.json",
+      "type": "application/json",
+      "auth": false,
+      "update": 86400,
+      "multiple": false,
+      "screenshots": [
+        {
+          "src": "/pwa-assets/widget-quick-actions.png",
+          "sizes": "600x400",
+          "label": "iHotel Africa quick actions on the Windows Widgets Board"
+        }
+      ]
+    }
   ]
 }
