@@ -66,3 +66,20 @@ test('incoming Windows stock-file launches are handed to the existing review flo
   assert.match(app, /ihotel-stock-file-launch/);
   assert.match(stock, /ihotel-stock-file-launch/);
 });
+
+test('workspace and public entry points register a root-scoped service worker early', () => {
+  const appHtml = read('app.html');
+  const landingHtml = read('index.html');
+  const registration = read('pwa-register.js');
+  assert.match(appHtml, /<script defer src="\\/pwa-register\\.js"><\\/script>/);
+  assert.match(landingHtml, /<script defer src="\\/pwa-register\\.js"><\\/script>/);
+  assert.match(registration, /navigator\\.serviceWorker\\.register\\(['"]\\/sw\\.js['"], \\{ scope: ['"]\\/['"] \\}\\)/);
+  assert.match(app, /window\\.\\_\\_ihotelServiceWorkerReady/);
+});
+
+test('stock file launch is preview-only until a signed-in hotel operator confirms import', () => {
+  assert.match(app, /review\\.click\\(\\)/);
+  assert.match(stock, /Confirm and add all/);
+  assert.match(stock, /import_hotel_stock/);
+  assert.match(app, /file\\.size > 1048576/);
+});
