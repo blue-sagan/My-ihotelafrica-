@@ -119,4 +119,8 @@ test('Windows quick-actions widget uses a real Adaptive Card template and safe l
   assert.match(worker, /open-rooms/);
 });
 
-test('the widget screenshot is a real 600x400 PNG asset', () => {\n  const screenshot = readFileSync(new URL('../pwa-assets/widget-quick-actions.png', import.meta.url));\n  assert.deepEqual([...screenshot.subarray(0, 8)], [137,80,78,71,13,10,26,10]);\n  assert.equal(`${screenshot.readUInt32BE(16)}x${screenshot.readUInt32BE(20)}`, '600x400');\n});\n
+test('the widget screenshot is a real 600x400 PNG asset', () => {
+  const screenshot = readFileSync(new URL('../pwa-assets/widget-quick-actions.png', import.meta.url));
+  assert.deepEqual([...screenshot.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(`${screenshot.readUInt32BE(16)}x${screenshot.readUInt32BE(20)}`, '600x400');
+});
