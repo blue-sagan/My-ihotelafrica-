@@ -26,7 +26,7 @@ function previewPendingStockFile(){
 }
 window.addEventListener('ihotel:stock-files',event=>{
   const files=(event.detail&&Array.isArray(event.detail.files)?event.detail.files:[])
-    .filter(file=>file&&/\\.(csv|xlsx)$/i.test(file.name||'')&&file.size<=1048576);
+    .filter(file=>file&&/\.(csv|xlsx)$/i.test(file.name||'')&&file.size<=1048576);
   if(!files.length)return;
   window.ihotelPendingStockFiles.push(files[0]);
   previewPendingStockFile();
