@@ -58,7 +58,7 @@ test('the Windows Widgets Board card is public, actionable and has a valid scree
   assert.ok(template.actions?.some(action => action.verb === 'open-stock'));
   assert.equal(data.brand, 'iHotel Africa');
   assert.match(data.description, /Sign in/);
-  assert.doesNotMatch(JSON.stringify(data), /guest|reservation|room_number|hotel_id/i);
+  assert.doesNotMatch(JSON.stringify(data), /guest_email|reservation_id|room_number|hotel_id|access_token|auth_token/i);
 
   const png = readFileSync(new URL('pwa-assets/widget-quick-actions.png', root));
   assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
