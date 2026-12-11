@@ -3,12 +3,12 @@ const CACHE = 'ihotel-static-v33';
 const STATIC = [
   '/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
   '/hotel-rotation.webp', '/manifest.webmanifest', '/manifest.windows.webmanifest',
-  '/pwa-assets/desktop.png', '/pwa-assets/mobile.png',
+  '/pwa-assets/desktop.png', '/pwa-assets/mobile.png', '/pwa-assets/widget-quick-actions.png',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png',
   '/app-main.js', '/supabase-js-2.49.10.min.js', '/stock-sheet.js', '/stock-feature.js',
   '/assistant-panel.js', '/command-centre.js', '/super-admin.js', '/room-workflow.js',
   '/care-panel.js', '/care-staff.js', '/floor-plan.js', '/attention-panel.js', '/zone-panel.js',
-  '/distribution-panel.js', '/payment-ui.js', '/public-assistant.js', '/pwa-register.js'
+  '/distribution-panel.js', '/payment-ui.js', '/public-assistant.js', '/pwa-register.js', '/widgets/quick-actions-template.json'
 ];
 const SHELL_PAGES = ['/', '/app', '/offline.html'];
 const SHELL_SYNC_TAG = 'ihotel-shell-refresh';
@@ -167,6 +167,46 @@ self.addEventListener('notificationclick', event => {
     }
     if (self.clients.openWindow) await self.clients.openWindow(target.href);
   })());
+});
+
+
+/* Windows 11 Widgets Board: a static quick-actions card with no hotel data. */
+const IHOTEL_WIDGET_TAG = 'ihotel-quick-actions';
+const IHOTEL_WIDGET_ACTIONS = {
+  'open-overview': '/app?tab=overview',
+  'open-rooms': '/app?tab=rooms',
+  'open-reservations': '/app?tab=reservations',
+  'open-orders': '/app?tab=orders'
+};
+
+async function renderIHotelWidget(widget) {
+  if (!self.widgets || !widget || widget.definition?.tag !== IHOTEL_WIDGET_TAG) return;
+  const templateUrl = new URL(widget.definition.msAcTemplate || '/widgets/quick-actions-template.json', self.location.origin);
+  if (templateUrl.origin !== self.location.origin) return;
+  const response = await fetch(templateUrl.href);
+  if (!response.ok) throw new Error('iHotel widget template could not be loaded.');
+  const template = await response.text();
+  await self.widgets.updateByTag(IHOTEL_WIDGET_TAG, { template, data: '{}' });
+}
+
+self.addEventListener('widgetinstall', event => {
+  if (self.widgets) event.waitUntil(renderIHotelWidget(event.widget));
+});
+
+self.addEventListener('widgetresume', event => {
+  if (!self.widgets || typeof self.widgets.matchAll !== 'function') return;
+  event.waitUntil((async () => {
+    const widgets = await self.widgets.matchAll({ installed: true });
+    await Promise.all(widgets
+      .filter(widget => widget.definition?.tag === IHOTEL_WIDGET_TAG)
+      .map(renderIHotelWidget));
+  })());
+});
+
+self.addEventListener('widgetclick', event => {
+  const path = IHOTEL_WIDGET_ACTIONS[event.action];
+  if (!path) return;
+  event.waitUntil(self.clients.openWindow(new URL(path, self.location.origin).href));
 });
 
 /* A changed browser subscription needs an authenticated app session before it can
