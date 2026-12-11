@@ -71,15 +71,15 @@ test('workspace and public entry points register a root-scoped service worker ea
   const appHtml = read('app.html');
   const landingHtml = read('index.html');
   const registration = read('pwa-register.js');
-  assert.match(appHtml, /<script defer src="\\/pwa-register\\.js"><\\/script>/);
-  assert.match(landingHtml, /<script defer src="\\/pwa-register\\.js"><\\/script>/);
-  assert.match(registration, /navigator\\.serviceWorker\\.register\\(['"]\\/sw\\.js['"], \\{ scope: ['"]\\/['"] \\}\\)/);
-  assert.match(app, /window\\.\\_\\_ihotelServiceWorkerReady/);
+  assert.ok(appHtml.includes('<script defer src="/pwa-register.js"></script>'));
+  assert.ok(landingHtml.includes('<script defer src="/pwa-register.js"></script>'));
+  assert.ok(registration.includes("navigator.serviceWorker.register('/sw.js', { scope: '/' })"));
+  assert.ok(app.includes('window.__ihotelServiceWorkerReady'));
 });
 
 test('stock file launch is preview-only until a signed-in hotel operator confirms import', () => {
-  assert.match(app, /review\\.click\\(\\)/);
+  assert.ok(app.includes('review.click()'));
   assert.match(stock, /Confirm and add all/);
   assert.match(stock, /import_hotel_stock/);
-  assert.match(app, /file\\.size > 1048576/);
+  assert.ok(app.includes('file.size > 1048576'));
 });
