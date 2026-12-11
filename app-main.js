@@ -49,7 +49,7 @@ if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') 
     if (!handle || typeof handle.getFile !== 'function') return;
     try {
       const file = await handle.getFile();
-      if (!/\\.(csv|xlsx)$/i.test(file.name) || file.size > 1048576) {
+      if (!/\.(csv|xlsx)$/i.test(file.name) || file.size > 1048576) {
         flash('iHotel accepts CSV or XLSX stock files up to 1 MB.');
         return;
       }
