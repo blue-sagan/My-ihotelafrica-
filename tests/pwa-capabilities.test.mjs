@@ -10,7 +10,7 @@ const app = read('app-main.js');
 const stock = read('stock-feature.js');
 
 test('the service worker precaches a public workspace shell without private records', () => {
-  assert.match(worker, /ihotel-static-v33/);
+  assert.match(worker, /ihotel-static-v34/);
   for (const resource of ['/app', '/offline.html', '/manifest.windows.webmanifest', '/pwa-assets/desktop.png', '/pwa-assets/mobile.png']) {
     assert.ok(worker.includes(resource), `Missing public offline resource: ${resource}`);
   }
