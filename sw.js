@@ -1,16 +1,17 @@
 /* iHotel offline shell: cache public static assets only. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v33';
+const CACHE = 'ihotel-static-v34';
 const STATIC = [
   '/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
   '/hotel-rotation.webp', '/manifest.webmanifest', '/manifest.windows.webmanifest',
-  '/pwa-assets/desktop.png', '/pwa-assets/mobile.png',
+  '/pwa-assets/desktop.png', '/pwa-assets/mobile.png', '/pwa-assets/widget-quick-actions.png',
+  '/widgets/quick-actions-template.json', '/widgets/quick-actions-data.json',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png',
   '/app-main.js', '/supabase-js-2.49.10.min.js', '/stock-sheet.js', '/stock-feature.js',
   '/assistant-panel.js', '/command-centre.js', '/super-admin.js', '/room-workflow.js',
   '/care-panel.js', '/care-staff.js', '/floor-plan.js', '/attention-panel.js', '/zone-panel.js',
   '/distribution-panel.js', '/payment-ui.js', '/public-assistant.js', '/pwa-register.js'
 ];
-const SHELL_PAGES = ['/', '/app', '/offline.html'];
+const SHELL_PAGES = ['/', '/app', '/new-note', '/offline.html'];
 const SHELL_SYNC_TAG = 'ihotel-shell-refresh';
 const PERIODIC_SYNC_TAG = 'ihotel-public-assets-refresh';
 const APP_TABS = new Set([
@@ -68,7 +69,9 @@ self.addEventListener('fetch', event => {
         const path = url.pathname;
         const shellPath = path === '/app' || path === '/app/' || path === '/app.html'
           ? '/app'
-          : path === '/' ? '/' : '/offline.html';
+          : path === '/new-note' || path === '/new-note/' || path === '/new-note.html'
+            ? '/new-note'
+            : path === '/' ? '/' : '/offline.html';
         return await cache.match(shellPath) ||
           await cache.match('/offline.html') ||
           new Response('iHotel is offline. Reconnect and try again.', {
@@ -109,6 +112,16 @@ self.addEventListener('sync', event => {
    browser/OS controls whether and when this low-priority event is delivered. */
 self.addEventListener('periodicsync', event => {
   if (event.tag === PERIODIC_SYNC_TAG) event.waitUntil(refreshPublicShell());
+  if (event.tag === WIDGET_TAG) {
+    event.waitUntil((async () => {
+      try {
+        const widget = await self.widgets?.getByTag?.(WIDGET_TAG);
+        if (widget) await updateIHotelWidget(widget);
+      } catch (error) {
+        // Widgets are optional and must not block unrelated periodic refresh work.
+      }
+    })());
+  }
 });
 
 /* Push messages come from iHotel's existing Web Push sender. */
@@ -171,6 +184,94 @@ self.addEventListener('notificationclick', event => {
 
 /* A changed browser subscription needs an authenticated app session before it can
    be saved to the hotel account. The app re-checks subscription state on next open. */
+/* Windows Widgets Board: public quick actions only; no hotel records or tokens. */
+const WIDGET_TAG = 'ihotel-quick-actions';
+const WIDGET_ROUTES = {
+  'open-dashboard': '/app?tab=overview',
+  'open-orders': '/app?tab=orders',
+  'open-stock': '/app?tab=stock'
+};
+
+async function updateIHotelWidget(widget) {
+  if (!self.widgets || typeof self.widgets.updateByTag !== 'function') return;
+  const definition = widget?.definition || (await self.widgets.getByTag?.(WIDGET_TAG))?.definition;
+  if (!definition?.msAcTemplate) return;
+  const templateUrl = new URL(definition.msAcTemplate, self.location.origin);
+  const dataUrl = new URL(definition.data || '/widgets/quick-actions-data.json', self.location.origin);
+  if (templateUrl.origin !== self.location.origin || dataUrl.origin !== self.location.origin) return;
+  const [templateResponse, dataResponse] = await Promise.all([fetch(templateUrl), fetch(dataUrl)]);
+  if (!templateResponse.ok || !dataResponse.ok) return;
+  const [template, data] = await Promise.all([templateResponse.text(), dataResponse.text()]);
+  await self.widgets.updateByTag(definition.tag || WIDGET_TAG, { template, data });
+}
+
+async function openIHotelWidgetRoute(path) {
+  let target;
+  try {
+    target = new URL(path, self.location.origin);
+    if (target.origin !== self.location.origin || target.pathname !== '/app') {
+      target = new URL('/app', self.location.origin);
+    }
+    const tab = target.searchParams.get('tab');
+    if (tab && !APP_TABS.has(tab)) target.searchParams.delete('tab');
+  } catch {
+    target = new URL('/app', self.location.origin);
+  }
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of windows) {
+    let pathname = '';
+    try { pathname = new URL(client.url).pathname; } catch {}
+    if (!['/app', '/app/', '/app.html'].includes(pathname)) continue;
+    try {
+      if ('navigate' in client) await client.navigate(target.href);
+      if ('focus' in client) await client.focus();
+      return;
+    } catch {
+      // A window may close between enumeration and navigation.
+    }
+  }
+  if (self.clients.openWindow) await self.clients.openWindow(target.href);
+}
+
+self.addEventListener('widgetinstall', event => {
+  event.waitUntil((async () => {
+    const widget = event.widget;
+    const definition = widget?.definition;
+    if (definition?.tag && definition?.update && self.registration.periodicSync) {
+      try {
+        const tags = await self.registration.periodicSync.getTags();
+        if (!tags.includes(definition.tag)) {
+          await self.registration.periodicSync.register(definition.tag, {
+            minInterval: Math.max(24 * 60 * 60 * 1000, Number(definition.update) * 1000)
+          });
+        }
+      } catch (error) {
+        // Widget refresh cadence is best-effort and OS-controlled.
+      }
+    }
+    await updateIHotelWidget(widget);
+  })());
+});
+
+self.addEventListener('widgetresume', event => {
+  event.waitUntil(updateIHotelWidget(event.widget));
+});
+
+self.addEventListener('widgetuninstall', event => {
+  event.waitUntil((async () => {
+    const definition = event.widget?.definition;
+    if (definition?.tag === WIDGET_TAG && event.widget?.instances?.length === 1 &&
+        self.registration.periodicSync) {
+      try { await self.registration.periodicSync.unregister(WIDGET_TAG); } catch (error) {}
+    }
+  })());
+});
+
+self.addEventListener('widgetclick', event => {
+  const path = WIDGET_ROUTES[event.action] || '/app';
+  event.waitUntil(openIHotelWidgetRoute(path));
+});
+
 self.addEventListener('pushsubscriptionchange', event => {
   event.waitUntil(Promise.resolve());
 });
