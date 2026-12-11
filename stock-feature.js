@@ -1,4 +1,37 @@
 /* Stock UI: loaded with index.html. Spreadsheet parsing remains local in the browser. */
+/* PWA file-handler bridge: opened spreadsheets are previewed, never auto-imported. */
+window.ihotelPendingStockFiles=window.ihotelPendingStockFiles||[];
+function previewPendingStockFile(){
+  const queue=window.ihotelPendingStockFiles||[];
+  const input=document.getElementById('stock-file');
+  if(!input||!queue.length)return;
+  const file=queue.shift();
+  try{
+    const transfer=new DataTransfer();
+    transfer.items.add(file);
+    input.files=transfer.files;
+    const section=input.closest('details');if(section)section.open=true;
+    const review=document.getElementById('stock-review');
+    if(review)review.click();
+    const remaining=queue.length;
+    if(remaining){
+      const error=document.getElementById('stock-error');
+      if(error)error.textContent='Only one file is opened for review at a time. Handle this file before opening the next spreadsheet.';
+      queue.length=0;
+    }
+  }catch(e){
+    const error=document.getElementById('stock-error');
+    if(error)error.textContent='This browser could not hand the opened file to the stock preview. Choose the CSV/XLSX file manually instead.';
+  }
+}
+window.addEventListener('ihotel:stock-files',event=>{
+  const files=(event.detail&&Array.isArray(event.detail.files)?event.detail.files:[])
+    .filter(file=>file&&/\\.(csv|xlsx)$/i.test(file.name||'')&&file.size<=1048576);
+  if(!files.length)return;
+  window.ihotelPendingStockFiles.push(files[0]);
+  previewPendingStockFile();
+});
+
 const STOCK_FIELDS=['name','category','unit','quantity','low_stock','unit_cost','supplier','batch_code','expiry_date'];
 function stockCSV(text){let rows=[],row=[],value='',quoted=false;for(let i=0;i<text.length;i++){let c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){value+='"';i++}else if(c==='"')quoted=false;else value+=c}else if(c==='"'){if(value!=='')throw Error('Invalid CSV quotation');quoted=true}else if(c===','){row.push(value);value=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(value);rows.push(row);row=[];value=''}else value+=c}if(quoted)throw Error('Unclosed CSV quotation');if(row.length||value){row.push(value);rows.push(row)}return rows}
 function normalizeStockRows(raw){if(!raw.length)throw Error('The spreadsheet is empty.');const header=raw[0].map(x=>String(x??'').trim().toLowerCase());if(new Set(header).size!==header.length)throw Error('Duplicate column name.');for(let name of STOCK_FIELDS)if(!header.includes(name))throw Error('Missing column: '+name);const out=[];for(let i=1;i<raw.length;i++){let cells=raw[i];if(cells.every(x=>x==null||String(x).trim()===''))continue;let row={};for(let f of STOCK_FIELDS){let x=cells[header.indexOf(f)];if(x&&typeof x==='object'&&!(x instanceof Date))throw Error('Formulas and complex cells are not supported (row '+(i+1)+').');if(x instanceof Date){if(f!=='expiry_date')throw Error('Unexpected date in row '+(i+1));x=x.toISOString().slice(0,10)}row[f]=String(x??'').trim()}if(!row.name||!row.unit||!/^\d{1,11}(\.\d{1,3})?$/.test(row.quantity)||Number(row.quantity)<=0)throw Error('Invalid name, unit or positive quantity on row '+(i+1));for(let f of ['low_stock','unit_cost'])if(!row[f])row[f]='0';if(!/^\d{1,11}(\.\d{1,3})?$/.test(row.low_stock)||!/^\d{1,12}(\.\d{1,2})?$/.test(row.unit_cost))throw Error('Invalid low stock or unit cost on row '+(i+1));if(row.expiry_date&&!/^\d{4}-\d{2}-\d{2}$/.test(row.expiry_date))throw Error('Expiry must be YYYY-MM-DD on row '+(i+1));out.push(row)}if(!out.length||out.length>500)throw Error('Provide 1 to 500 stock rows.');return out}
@@ -22,4 +55,5 @@ async function submitPending(){if(!pending)return;err('Submitting stock…');let
 function showPending(){if(!pending)return;document.getElementById('stock-preview').innerHTML=`<p class="notice">${esc(pending.rows.length)} rows awaiting confirmation. Retry uses the same request to avoid adding twice.</p><button type="button" id="stock-retry">Retry import</button>`;document.getElementById('stock-retry').onclick=submitPending}showPending();
 document.getElementById('stock-review').onclick=async()=>{try{err('Reading file…');let rows=await readStockFile(document.getElementById('stock-file').files[0]);document.getElementById('stock-preview').innerHTML=`<p>${rows.length} rows ready. Please check the first entries below. Uploading adds quantities, not replaces them.</p>${rows.slice(0,10).map(r=>`<div>${esc(r.name)} · ${esc(r.quantity)} ${esc(r.unit)} · ${esc(r.batch_code||'no batch')}</div>`).join('')}<p><button type="button" id="stock-submit" class="primary">Confirm and add all ${rows.length} rows</button></p>`;err('');document.getElementById('stock-submit').onclick=()=>{pending={requestId:crypto.randomUUID(),rows};try{sessionStorage.setItem(key,JSON.stringify(pending))}catch(e){pending=null;err('Could not safely save import for retry.');return}document.getElementById('stock-review').disabled=true;showPending();submitPending()}}catch(e){err(e.message||'Cannot read spreadsheet.')}};
 mountStockSheet(document.getElementById('stock-sheet-mount'),currentItems,id);
+previewPendingStockFile();
 }
