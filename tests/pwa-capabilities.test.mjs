@@ -75,6 +75,10 @@ test('Windows manifest defines a privacy-safe, actionable Widgets Board quick-ac
   assert.ok(exists('widgets/quick-actions-template.json'));
   assert.ok(exists('widgets/quick-actions-data.json'));
   assert.ok(exists('pwa-assets/widget-quick-actions.png'));
+  const widgetImage = readFileSync(new URL('pwa-assets/widget-quick-actions.png', root));
+  assert.deepEqual([...widgetImage.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(widgetImage.readUInt32BE(16), 600);
+  assert.equal(widgetImage.readUInt32BE(20), 400);
   const template = JSON.parse(read('widgets/quick-actions-template.json'));
   assert.ok(template.actions?.some(action => action.verb === 'open-orders'));
   assert.ok(template.actions?.some(action => action.verb === 'open-stock'));
@@ -102,7 +106,7 @@ test('service worker performs safe static-cache background and periodic refresh'
 test('offline navigation falls back to the cached public app shell without caching private API responses', () => {
   const worker = read('sw.js');
   assert.ok(worker.includes("const appPath = url.pathname === '/app.html' ? '/app' : url.pathname"));
-  assert.match(worker, /cache\\.match\\(appPath\\)/);
+  assert.ok(worker.includes("cache.match(appPath)"));
   assert.match(worker, /cache\.match\(['"]\/offline\.html['"]\)/);
   assert.match(worker, /request\.method !== ['"]GET['"]/);
   assert.match(worker, /STATIC\.includes\(url\.pathname\)/);
