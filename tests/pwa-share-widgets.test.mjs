@@ -69,7 +69,7 @@ test('the Windows Widgets Board card is public, actionable and has a valid scree
 });
 
 test('the service worker caches the note route and public widget resources only', () => {
-  assert.match(worker, /ihotel-static-v34/);
+  assert.match(worker, /ihotel-static-v35/);
   for (const path of [
     '/new-note', '/widgets/quick-actions-template.json',
     '/widgets/quick-actions-data.json', '/pwa-assets/widget-quick-actions.png'
