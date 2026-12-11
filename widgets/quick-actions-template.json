@@ -1,0 +1,56 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "iHotel Africa",
+      "weight": "Bolder",
+      "size": "Large",
+      "color": "Dark"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Hotel workspace",
+      "isSubtle": true,
+      "spacing": "None",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "Quick actions",
+      "weight": "Bolder",
+      "spacing": "Medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Choose a workspace screen to open. Sign in to view hotel data.",
+      "wrap": true,
+      "isSubtle": true,
+      "spacing": "Small"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute",
+      "title": "Overview",
+      "verb": "open-overview"
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Rooms",
+      "verb": "open-rooms"
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Reservations",
+      "verb": "open-reservations"
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Orders",
+      "verb": "open-orders"
+    }
+  ]
+}
