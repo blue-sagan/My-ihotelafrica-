@@ -107,10 +107,16 @@ function captureIncomingShare() {
     return null;
   }
 }
-const initialIncomingShare = captureIncomingShare();
+let initialIncomingShare = captureIncomingShare();
 let db,session,hotel,tab=(()=>{try{
   const params = new URLSearchParams(location.search);
   const fromProtocol = protocolTab(params.get('ihotel-protocol'));
+  if (fromProtocol) {
+    params.delete('ihotel-protocol');
+    params.set('tab', fromProtocol);
+    const query = params.toString();
+    history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
+  }
   const requested = fromProtocol || params.get('tab');
   return requested && /^[a-z-]{1,40}$/.test(requested) ? requested : 'overview';
 }catch{return 'overview'}})(),role='Admin',staffChoices=[];const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -781,6 +787,7 @@ function renderIncomingShare() {
   dismiss.type = 'button';
   dismiss.textContent = 'Dismiss';
   dismiss.onclick = () => {
+    initialIncomingShare = null;
     try { sessionStorage.removeItem('ihotel-pending-share'); } catch {}
     card.remove();
   };
