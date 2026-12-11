@@ -24,7 +24,7 @@ worker are already part of the production app.
 Microsoft Store release
 -----------------------
 A Store listing is a separate publishing step. The Windows Developer Program /
-Partner Center account must reserve the iHotel product name and provide its
+Partner Center account has reserved the **iHotel Africa** product name and provide its
 Package ID, Publisher ID, and Publisher display name. Those values are then used
 to package https://ihotel.melyqratech.site/app with PWA Builder and submit the
 generated Windows package for Store certification.
