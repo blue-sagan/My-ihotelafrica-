@@ -16,6 +16,21 @@ The app runs in a separate window and loads the current hosted iHotel experience
 
 The legacy `downloads/ihotel-windows-preview.exe` is an x64 WebView2 launcher, but it has no embedded Authenticode signature. It is not the Microsoft Store package and is excluded from the Cloudflare public asset bundle. Do not distribute it as the Windows installer.
 
+## PWA capabilities
+
+The Windows manifest exposes these installable app integrations:
+
+- **App shortcuts** for orders, rooms, stock, and restaurant tables.
+- **File handling** for CSV and XLSX stock sheets. Opening a spreadsheet takes the manager to the stock review/validation screen; a person must still approve the import in iHotel.
+- **Launch handling** reuses an existing app window where supported, and the optional `web+ihotel:` protocol opens an allowlisted workspace tab.
+- **Share Target** and **Note Taking** open a small device-local note page. Notes stay in that browser's local storage and are not synchronized with the hotel database.
+- **Windows Widgets Board** quick actions open the dashboard, orders, or stock. The widget contains no hotel or guest records; users must sign in to see workspace data.
+- **Edge Side Panel**, **Window Controls Overlay**, and **Tabbed Display** are declared for compatible Edge installations.
+
+The v33 service worker has real install, fetch, offline-fallback, push, background-sync, periodic-sync, and widget event handlers. It caches only an explicit list of public application-shell assets. Background and periodic refresh update those public assets; they never replay orders, reservations, stock writes, payment requests, or other authenticated operations. Push notifications remain opt-in per device and require a configured push sender.
+
+**Offline limits:** the app shell and device-local notes can open offline after they have been cached, but hotel operations still require a working connection. Guest, hotel, payment, authentication, and Supabase data are not cached for offline use. Browser support and background scheduling are controlled by Edge and the operating system; periodic work is best-effort, not a guaranteed timer.
+
 ## Microsoft Store release
 
 The PWA is the intended Store route. Enter `https://ihotel.melyqratech.site/app` in [PWA Builder](https://www.pwabuilder.com/) so it reads the Windows-specific manifest and launches directly into the hotel workspace. Microsoft documents the flow of reserving the **iHotel Africa** product name in Partner Center, collecting the Package ID, Publisher ID, and Publisher display name, generating a Windows package, then submitting it for Store certification. The Microsoft Store developer-account enrollment and iHotel app reservation must be verified separately from any other Microsoft partner-program acceptance. See [Microsoft's PWA Store publishing guide](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/microsoft-store).
