@@ -45,7 +45,7 @@ const app=document.getElementById('app'), out=document.getElementById('logout'),
       try{
         const u=new URL(raw);
         if(u.protocol==='web+ihotel:'){
-          const candidate=(u.hostname||u.pathname.replace(/^\\/+/, '').split('/')[0]||'').toLowerCase();
+          const candidate=(u.hostname||u.pathname.replace(/^\/+/, '').split('/')[0]||'').toLowerCase();
           const allowed=new Set(['overview','orders','tables','rooms','reservations','stock','assistant','housekeeping']);
           if(allowed.has(candidate))protocolTab=candidate;
         }
@@ -64,7 +64,7 @@ if('launchQueue'in window&&typeof window.launchQueue.setConsumer==='function'){
     for(const handle of (launchParams.files||[])){
       try{
         const file=await handle.getFile();
-        if(file&&/\\.(csv|xlsx)$/i.test(file.name)&&file.size<=1048576)accepted.push(file);
+        if(file&&/\.(csv|xlsx)$/i.test(file.name)&&file.size<=1048576)accepted.push(file);
       }catch(e){}
     }
     if(accepted.length){
