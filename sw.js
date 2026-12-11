@@ -104,7 +104,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.search) return;
+  if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
@@ -112,7 +112,7 @@ self.addEventListener('fetch', event => {
         const response = await fetch(request);
         // Only cache the public document shell. Authenticated API calls are not
         // navigations in this allowlist and never enter this cache.
-        if (response && response.ok && CACHEABLE_DOCUMENTS.has(url.pathname)) {
+        if (response && response.ok && !url.search && CACHEABLE_DOCUMENTS.has(url.pathname)) {
           const cache = await caches.open(CACHE);
           await cache.put(url.pathname, response.clone());
         }
@@ -129,6 +129,8 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
+
+  if (url.search) return;
 
   // An exact allowlist prevents private data, authenticated Supabase responses,
   // payment calls and arbitrary URLs from entering the cache.
