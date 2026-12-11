@@ -83,3 +83,38 @@ test('stock file launch is preview-only until a signed-in hotel operator confirm
   assert.match(stock, /import_hotel_stock/);
   assert.ok(app.includes('file.size > 1048576'));
 });
+
+test('Windows PWA supports safe web+ihotel links that map only to known workspace tabs', () => {
+  const manifest = JSON.parse(read('manifest.windows.webmanifest'));
+  assert.ok(manifest.protocol_handlers.some(item =>
+    item.protocol === 'web+ihotel' && item.url === '/app?ihotel-protocol=%s'
+  ));
+  assert.match(app, /ihotel-protocol/);
+  assert.match(app, /web\+ihotel:/);
+  assert.match(app, /protocolTab/);
+});
+
+test('Windows PWA share target previews shared content in the assistant without auto-submitting it', () => {
+  const manifest = JSON.parse(read('manifest.windows.webmanifest'));
+  assert.equal(manifest.share_target.action, '/app?tab=assistant');
+  assert.equal(manifest.share_target.method, 'GET');
+  assert.deepEqual(manifest.share_target.params, {
+    title: 'shared_title', text: 'shared_text', url: 'shared_url'
+  });
+  assert.match(app, /ihotel-pending-share/);
+  assert.match(app, /renderIncomingShare/);
+  assert.match(app, /Review before using/);
+});
+
+test('Windows quick-actions widget uses a real Adaptive Card template and safe local app actions', () => {
+  const manifest = JSON.parse(read('manifest.windows.webmanifest'));
+  const widget = manifest.widgets.find(item => item.tag === 'ihotel-quick-actions');
+  assert.ok(widget);
+  assert.equal(widget.ms_ac_template, '/widgets/quick-actions-template.json');
+  const template = JSON.parse(read('widgets/quick-actions-template.json'));
+  assert.ok(template.actions.some(item => item.verb === 'open-rooms'));
+  assert.match(worker, /addEventListener\(['"]widgetinstall['"]/);
+  assert.match(worker, /addEventListener\(['"]widgetresume['"]/);
+  assert.match(worker, /addEventListener\(['"]widgetclick['"]/);
+  assert.match(worker, /open-rooms/);
+});
