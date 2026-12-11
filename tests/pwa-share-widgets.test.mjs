@@ -64,7 +64,7 @@ test('the Windows Widgets Board card is public, actionable and has a valid scree
   assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
   assert.equal(png.readUInt32BE(16), 600);
   assert.equal(png.readUInt32BE(20), 400);
-  assert.deepEqual([...png.subarray(-8)], [0, 0, 0, 0, 73, 69, 78, 68]);
+  assert.deepEqual([...png.subarray(-8, -4)], [73, 69, 78, 68]);
 });
 
 test('the service worker caches the note route and public widget resources only', () => {
