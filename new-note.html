@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-KE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#193a34">
+<meta name="robots" content="noindex,nofollow">
+<title>Quick note · iHotel</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+:root{color-scheme:light;--green:#193a34;--gold:#c6a56a;--paper:#f5f6ef;--line:#dce4d8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:#20382f;font:16px/1.55 system-ui,sans-serif}
+header{background:var(--green);color:#fff;padding:18px max(20px,calc((100% - 900px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+header a{color:#fff;text-decoration:none;font:24px Georgia,serif}main{width:min(900px,calc(100% - 32px));margin:32px auto 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 6px 24px #193a340a}
+h1{font:clamp(30px,5vw,42px)/1.15 Georgia,serif;margin:0 0 8px}p{color:#65746a}.notice{background:#f7f4e9;border-left:4px solid var(--gold);padding:12px 14px;border-radius:8px;color:#554d39;font-size:13px}
+label{display:grid;gap:7px;font-weight:650;margin:14px 0}input,textarea{font:inherit;padding:12px;border:1px solid #bfcabd;border-radius:9px;width:100%;color:#1e332b;background:#fff}textarea{min-height:180px;resize:vertical}
+button{font:inherit;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:9px;padding:10px 16px;min-height:42px;cursor:pointer}button.secondary{background:#fff;color:var(--green)}button.danger{border-color:#a33b32;color:#a33b32;background:#fff}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.list{display:grid;gap:9px}.note-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid var(--line);border-radius:10px}.note-row button{flex-shrink:0}.muted{font-size:12px;color:#778278}.status{min-height:24px;font-size:13px;color:#365b46}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #c6a56a;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><a href="/">iHotel Africa</a><a href="/app" style="font:14px system-ui,sans-serif">Open workspace ↗</a></header>
+<main>
+<section class="card">
+<h1>Quick note</h1>
+<p>Capture a thought or a shared link without signing in.</p>
+<div class="notice"><strong>Device-local notes.</strong> Notes are saved only in this browser on this device. They are not uploaded, backed up or synchronized with your hotel workspace. Do not use this page for passwords, payment details or sensitive guest information.</div>
+<form id="note-form">
+<label for="note-title">Title<input id="note-title" maxlength="120" autocomplete="off" placeholder="Note title"></label>
+<label for="note-url">Related link<input id="note-url" type="url" maxlength="2000" placeholder="https://…"></label>
+<label for="note-body">Note<textarea id="note-body" maxlength="4000" placeholder="Write your note…"></textarea></label>
+<div class="actions"><button type="submit" id="save-note">Save on this device</button><button type="button" class="secondary" id="new-note">New note</button></div>
+<p id="note-status" class="status" role="status" aria-live="polite"></p>
+</form>
+</section>
+<section class="card"><h2>Saved on this device</h2><div id="note-list" class="list"></div><p class="muted">The browser may clear site data. Export any notes you need to keep elsewhere.</p></section>
+</main>
+<script>
+(()=> {
+  const KEY='ihotel-device-notes-v1',MAX_NOTES=100,MAX_TITLE=120,MAX_BODY=4000;
+  const $=id=>document.getElementById(id),form=$('note-form'),title=$('note-title'),url=$('note-url'),body=$('note-body'),status=$('note-status'),list=$('note-list');
+  let notes=[],editing=null;
+  try{const stored=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(stored))notes=stored.filter(n=>n&&typeof n.id==='string'&&typeof n.title==='string'&&typeof n.body==='string').slice(0,MAX_NOTES)}catch{status.textContent='Saved notes could not be read. Your browser storage may be unavailable.'}
+  const shared=new URLSearchParams(location.search);
+  const sharedTitle=(shared.get('title')||'').slice(0,MAX_TITLE);
+  const sharedText=(shared.get('text')||'').slice(0,MAX_BODY);
+  const sharedUrl=(shared.get('url')||'').slice(0,2000);
+  if(sharedTitle||sharedText||sharedUrl){title.value=sharedTitle;body.value=sharedText;url.value=sharedUrl;status.textContent='Shared content is ready. Review it and save it on this device.'}
+  history.replaceState(null,'',location.pathname);
+  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(notes));return true}catch{status.textContent='Could not save. Browser storage may be full or disabled.';return false}};
+  const reset=()=>{editing=null;form.reset();$('save-note').textContent='Save on this device';};
+  const render=()=>{
+    list.replaceChildren();
+    if(!notes.length){const p=document.createElement('p');p.className='muted';p.textContent='No notes saved yet.';list.append(p);return}
+    for(const item of notes){
+      const row=document.createElement('article');row.className='note-row';
+      const info=document.createElement('div');const heading=document.createElement('strong');heading.textContent=item.title||'Untitled note';
+      const preview=document.createElement('div');preview.className='muted';preview.textContent=(item.body||item.url||'').slice(0,110);
+      info.append(heading,preview);const actions=document.createElement('div');actions.className='actions';
+      const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Open';edit.onclick=()=>{editing=item.id;title.value=item.title;url.value=item.url||'';body.value=item.body;$('save-note').textContent='Update note';window.scrollTo({top:0,behavior:'smooth'})};
+      const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Delete';remove.onclick=()=>{if(!confirm('Delete this note from this device?'))return;notes=notes.filter(n=>n.id!==item.id);if(persist())render();if(editing===item.id)reset()};
+      actions.append(edit,remove);row.append(info,actions);list.append(row);
+    }
+  };
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const cleanTitle=title.value.trim().slice(0,MAX_TITLE),cleanBody=body.value.trim().slice(0,MAX_BODY),cleanUrl=url.value.trim().slice(0,2000);
+    if(!cleanTitle&&!cleanBody&&!cleanUrl){status.textContent='Enter a title, note or link first.';return}
+    if(cleanUrl){try{const u=new URL(cleanUrl);if(!['http:','https:'].includes(u.protocol))throw Error();}catch{status.textContent='Use a valid HTTP or HTTPS link.';return}}
+    if(editing){const i=notes.findIndex(n=>n.id===editing);if(i>=0)notes[i]={...notes[i],title:cleanTitle,body:cleanBody,url:cleanUrl,updatedAt:new Date().toISOString()}}
+    else {if(notes.length>=MAX_NOTES){status.textContent='This device has reached the 100-note limit. Delete an old note first.';return}notes.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title:cleanTitle,body:cleanBody,url:cleanUrl,updatedAt:new Date().toISOString()})}
+    if(persist()){render();reset();status.textContent='Saved on this device only.'}
+  });
+  $('new-note').onclick=()=>{reset();status.textContent='Ready for a new note.';title.focus()};
+  render();
+  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+})();
+</script>
+</body></html>
