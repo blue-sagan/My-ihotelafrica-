@@ -1,5 +1,34 @@
 
-if ('serviceWorker' in navigator && window.isSecureContext) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('Service worker registration failed:', err))); }
+const IHOTEL_PUBLIC_SYNC_TAG='ihotel-refresh-public-assets';
+async function registerPwaBackgroundTasks(){
+  if(!('serviceWorker'in navigator)||!window.isSecureContext)return;
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    // One-shot background sync refreshes public files only. It never retries
+    // orders, payments, reservations, stock imports or authenticated API writes.
+    if(registration.sync&&typeof registration.sync.register==='function'){
+      try{await registration.sync.register(IHOTEL_PUBLIC_SYNC_TAG)}catch(e){}
+    }
+    // Periodic Background Sync is optional and requires explicit browser permission.
+    if(registration.periodicSync&&typeof registration.periodicSync.register==='function'&&navigator.permissions?.query){
+      try{
+        const permission=await navigator.permissions.query({name:'periodic-background-sync'});
+        if(permission.state==='granted'){
+          await registration.periodicSync.register(IHOTEL_PUBLIC_SYNC_TAG,{minInterval:24*60*60*1000});
+        }
+      }catch(e){}
+    }
+  }catch(e){}
+}
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(() => registerPwaBackgroundTasks())
+      .catch(err => console.warn('Service worker registration failed:', err));
+  });
+  window.addEventListener('online', () => registerPwaBackgroundTasks(), {passive:true});
+}
+
 const URL_BASE='https://uckdgzsfsrpjpskybwnp.supabase.co', PUBLIC_KEY='sb_publishable_rUSwlrWJxSXfRrrUaYOUhQ_2fURQ7I0';
 const networkStatus=document.getElementById('network-status');
 function updateNetworkStatus(){networkStatus.hidden=navigator.onLine!==false;networkStatus.textContent=networkStatus.hidden?'':'You appear to be offline. Reconnect before saving changes or sending an order. If a request was already sent, check its status before retrying.'}
@@ -7,7 +36,42 @@ window.addEventListener('offline',updateNetworkStatus);window.addEventListener('
 setTimeout(()=>{const n=document.getElementById('initial-loading');if(n)n.textContent='Still loading. Your connection may be slow; check your internet if this continues.'},8000);
 document.addEventListener('invalid',e=>{const el=e.target;if(!el.matches('input,select,textarea')||!el.parentNode)return;let note=el.parentNode.querySelector('.field-error');if(!note){note=document.createElement('span');note.className='field-error';note.setAttribute('role','alert');el.insertAdjacentElement('afterend',note)}note.textContent=el.validationMessage||'Check this field and try again.';el.setAttribute('aria-invalid','true')},true);
 document.addEventListener('input',e=>{const el=e.target;if(el.matches('input,select,textarea')&&el.checkValidity()){el.removeAttribute('aria-invalid');const note=el.parentNode?.querySelector('.field-error');if(note)note.remove()}});
-const app=document.getElementById('app'), out=document.getElementById('logout'), ownPasswordButton=document.getElementById('my-password'), teamChatShortcut=document.getElementById('team-chat-shortcut');let db,session,hotel,tab=(()=>{try{const t=new URLSearchParams(location.search).get('tab');return t&&/^[a-z-]{1,40}$/.test(t)?t:'overview'}catch{return 'overview'}})(),role='Admin',staffChoices=[];const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=document.getElementById('app'), out=document.getElementById('logout'), ownPasswordButton=document.getElementById('my-password'), teamChatShortcut=document.getElementById('team-chat-shortcut');let db,session,hotel,tab=(()=>{
+  try{
+    const q=new URLSearchParams(location.search);
+    const raw=q.get('protocol');
+    let protocolTab=null;
+    if(raw){
+      try{
+        const u=new URL(raw);
+        if(u.protocol==='web+ihotel:'){
+          const candidate=(u.hostname||u.pathname.replace(/^\\/+/, '').split('/')[0]||'').toLowerCase();
+          const allowed=new Set(['overview','orders','tables','rooms','reservations','stock','assistant','housekeeping']);
+          if(allowed.has(candidate))protocolTab=candidate;
+        }
+      }catch(e){}
+    }
+    const requested=protocolTab||q.get('tab');
+    return requested&&/^[a-z-]{1,40}$/.test(requested)?requested:'overview';
+  }catch{return 'overview'}
+})(),role='Admin',staffChoices=[];const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Windows File Handling API: stock CSV/XLSX files are delivered to the existing
+// validation and preview UI. Import still requires a separate in-app confirmation.
+window.ihotelPendingStockFiles=window.ihotelPendingStockFiles||[];
+if('launchQueue'in window&&typeof window.launchQueue.setConsumer==='function'){
+  window.launchQueue.setConsumer(async launchParams=>{
+    const accepted=[];
+    for(const handle of (launchParams.files||[])){
+      try{
+        const file=await handle.getFile();
+        if(file&&/\\.(csv|xlsx)$/i.test(file.name)&&file.size<=1048576)accepted.push(file);
+      }catch(e){}
+    }
+    if(accepted.length){
+      window.dispatchEvent(new CustomEvent('ihotel:stock-files',{detail:{files:accepted}}));
+    }
+  });
+}
 const isManagement=()=>role==='Admin'||role==='Manager';
 const field=(label,name,type='text',attrs='')=>`<div class="field"><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" ${attrs}></div>`;
 function error(msg){const el=document.getElementById('error');if(el)el.textContent=msg}
