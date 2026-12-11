@@ -74,7 +74,7 @@ const app=document.getElementById('app'), out=document.getElementById('logout'),
   try {
     const target = new URL(value);
     if (target.protocol !== 'web+ihotel:') return '';
-    const route = (target.hostname || target.pathname.replace(/^\\/+/, '')).toLowerCase();
+    const route = (target.hostname || (target.pathname.startsWith('/') ? target.pathname.slice(1) : target.pathname)).toLowerCase();
     const routes = {
       home: 'overview', dashboard: 'overview', overview: 'overview',
       room: 'rooms', rooms: 'rooms',
