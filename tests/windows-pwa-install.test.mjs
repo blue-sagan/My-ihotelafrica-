@@ -31,3 +31,16 @@ test('Windows preview notes no longer direct users to retired Netlify hosting', 
   assert.doesNotMatch(notes, /ihotel\.netlify\.app/);
   assert.match(notes, /ihotel\.melyqratech\.site/);
 });
+
+test('the Windows Store PWA opens the hotel workspace, not the public landing page', () => {
+  const appHtml = read('app.html');
+  const landingHtml = read('index.html');
+  const windowsManifest = JSON.parse(read('manifest.windows.webmanifest'));
+  assert.match(appHtml, /<link rel="manifest" href="\/manifest\.windows\.webmanifest">/);
+  assert.match(landingHtml, /<link rel="manifest" href="\/manifest\.webmanifest">/);
+  assert.equal(windowsManifest.id, '/app');
+  assert.equal(windowsManifest.start_url, '/app');
+  assert.equal(windowsManifest.scope, '/');
+  assert.equal(windowsManifest.name, 'iHotel Africa');
+  assert.match(read('downloads.html'), /href="\/app">Open iHotel for Windows/);
+});
