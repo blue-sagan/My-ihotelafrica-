@@ -67,7 +67,7 @@ test('the new admin stylesheet is included in the offline asset cache', () => {
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
   assert.match(sw, /team-chat\.js/);
-  assert.match(sw, /['"]\\/tailadmin-ihotel\\.css['"]/);
+  assert.ok(sw.includes('/tailadmin-ihotel.css'));
 });
 
 test('platform admin gets its own layout mode and clears it when returning to sign-in', () => {
