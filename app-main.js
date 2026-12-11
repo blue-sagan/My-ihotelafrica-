@@ -42,7 +42,7 @@ function attachLaunchedStockFile() {
   return true;
 }
 
-window.addEventListener('ihotel-stock-file-picker-ready', attachLaunchedStockFile);
+window.addEventListener('ihotel-stock-file-launch', attachLaunchedStockFile);
 if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
   window.launchQueue.setConsumer(async launchParams => {
     const handle = launchParams.files && launchParams.files[0];
@@ -54,6 +54,7 @@ if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') 
         return;
       }
       window.__ihotelPendingStockFile = file;
+      window.dispatchEvent(new Event('ihotel-stock-file-launch'));
       if (!attachLaunchedStockFile()) {
         flash('Stock file received. Sign in with stock access to review it.');
       }
