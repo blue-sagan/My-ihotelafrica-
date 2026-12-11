@@ -44,3 +44,8 @@ test('the Windows Store PWA opens the hotel workspace, not the public landing pa
   assert.equal(windowsManifest.name, 'iHotel Africa');
   assert.match(read('downloads.html'), /href="\/app">Open iHotel for Windows/);
 });
+
+test('the dedicated Windows manifest is served with the PWA JSON MIME type', () => {
+  const headers = read('_headers');
+  assert.match(headers, /^\/manifest\.windows\.webmanifest\s*\n\s*Cache-Control: no-cache\s*\n\s*Content-Type: application\/manifest\+json; charset=utf-8/m);
+});
