@@ -8,7 +8,7 @@ const STATIC = [
   '/app-main.js', '/supabase-js-2.49.10.min.js', '/stock-sheet.js', '/stock-feature.js',
   '/assistant-panel.js', '/command-centre.js', '/super-admin.js', '/room-workflow.js',
   '/care-panel.js', '/care-staff.js', '/floor-plan.js', '/attention-panel.js', '/zone-panel.js',
-  '/distribution-panel.js', '/payment-ui.js', '/public-assistant.js', '/exceljs.min.js'
+  '/distribution-panel.js', '/payment-ui.js', '/public-assistant.js', '/pwa-register.js'
 ];
 const SHELL_PAGES = ['/', '/app', '/offline.html'];
 const SHELL_SYNC_TAG = 'ihotel-shell-refresh';
