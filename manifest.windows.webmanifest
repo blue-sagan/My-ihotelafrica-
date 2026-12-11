@@ -191,7 +191,16 @@
         {
           "src": "/pwa-assets/widget-quick-actions.png",
           "sizes": "600x400",
-          "label": "iHotel Africa quick actions for the Windows Widgets Board"
+          "label": "iHotel Africa quick actions for the Windows Widgets Board",
+          "type": "image/png",
+          "platform": "Windows"
+        }
+      ],
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     }

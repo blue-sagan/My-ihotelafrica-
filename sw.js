@@ -1,5 +1,5 @@
 /* iHotel offline shell: cache public static assets only. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v34';
+const CACHE = 'ihotel-static-v35';
 const STATIC = [
   '/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
   '/hotel-rotation.webp', '/manifest.webmanifest', '/manifest.windows.webmanifest',
@@ -50,6 +50,15 @@ self.addEventListener('activate', event => {
         .filter(key => key.startsWith('ihotel-static-') && key !== CACHE)
         .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
+      .then(async () => {
+        // Keep already-installed Widgets Board instances rendered after a worker update.
+        try {
+          const widget = await self.widgets?.getByTag?.(WIDGET_TAG);
+          if (widget) await updateIHotelWidget(widget);
+        } catch (error) {
+          // Widget availability is optional; it must not block service-worker activation.
+        }
+      })
   );
 });
 
