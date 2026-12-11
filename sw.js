@@ -1,93 +1,176 @@
-/* Cache only public app assets. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v32';
-const STATIC = ["/team-chat.js","/tailadmin-ihotel.css","/admin-backgrounds.css","/admin-backgrounds.js","/hotel-rotation.webp","/offline.html","/manifest.webmanifest","/icons/icon-192.png","/icons/icon-512.png","/icons/icon-maskable-512.png","/icons/ihotel-logo.png","/app-main.js","/supabase-js-2.49.10.min.js","/stock-sheet.js","/stock-feature.js","/assistant-panel.js","/command-centre.js","/super-admin.js","/room-workflow.js","/care-panel.js","/care-staff.js","/floor-plan.js","/attention-panel.js","/zone-panel.js","/distribution-panel.js","/payment-ui.js"];
+/* iHotel offline shell: cache public static assets only. Never cache authenticated or Supabase responses. */
+const CACHE = 'ihotel-static-v33';
+const STATIC = [
+  '/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
+  '/hotel-rotation.webp', '/manifest.webmanifest', '/manifest.windows.webmanifest',
+  '/pwa-assets/desktop.png', '/pwa-assets/mobile.png',
+  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png',
+  '/app-main.js', '/supabase-js-2.49.10.min.js', '/stock-sheet.js', '/stock-feature.js',
+  '/assistant-panel.js', '/command-centre.js', '/super-admin.js', '/room-workflow.js',
+  '/care-panel.js', '/care-staff.js', '/floor-plan.js', '/attention-panel.js', '/zone-panel.js',
+  '/distribution-panel.js', '/payment-ui.js', '/public-assistant.js', '/exceljs.min.js'
+];
+const SHELL_PAGES = ['/', '/app', '/offline.html'];
+const SHELL_SYNC_TAG = 'ihotel-shell-refresh';
+const PERIODIC_SYNC_TAG = 'ihotel-public-assets-refresh';
+const APP_TABS = new Set([
+  'overview', 'rooms', 'reservations', 'housekeeping', 'guests', 'orders', 'tables', 'floor',
+  'menu', 'menu-design', 'stock', 'staff', 'reports', 'activity', 'settings', 'assistant',
+  'team-chat', 'attention', 'my-record'
+]);
+
+async function cachePublicResource(cache, path) {
+  try {
+    const response = await fetch(path, { cache: 'reload' });
+    if (response && response.ok && response.type !== 'opaque') {
+      await cache.put(path, response.clone());
+      return true;
+    }
+  } catch (error) {
+    // Offline or a single missing public file must not break service worker install.
+  }
+  return false;
+}
+
+async function refreshPublicShell() {
+  const cache = await caches.open(CACHE);
+  await Promise.all([...STATIC, ...SHELL_PAGES].map(path => cachePublicResource(cache, path)));
+  return true;
+}
+
 self.addEventListener('install', event => {
-  // Cloudflare serves this site with ".html" dropped from URLs, so a request for
-  // /offline.html comes back as a 307 to /offline. cache.addAll() fails the whole
-  // install on one bad response, which would leave the phone with no offline page.
-  // Fetch each file, follow whatever redirect the host sends, store it under the
-  // name we look it up by, and never let one missing asset break the install.
+  event.waitUntil(refreshPublicShell().then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => Promise.all(STATIC.map(async (path) => {
-      try {
-        const response = await fetch(path, { cache: 'reload' });
-        if (response && response.ok) await cache.put(path, response);
-      } catch (error) {
-        // A single asset that will not load is not a reason to fail the install.
-      }
-    }))).then(() => self.skipWaiting())
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(key => key.startsWith('ihotel-static-') && key !== CACHE)
+        .map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
 });
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('ihotel-static-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
-});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(async () => (await caches.open(CACHE)).match('/offline.html')));
+    event.respondWith((async () => {
+      try {
+        return await fetch(request);
+      } catch (error) {
+        const cache = await caches.open(CACHE);
+        const path = url.pathname;
+        const shellPath = path === '/app' || path === '/app/' || path === '/app.html'
+          ? '/app'
+          : path === '/' ? '/' : '/offline.html';
+        return await cache.match(shellPath) ||
+          await cache.match('/offline.html') ||
+          new Response('iHotel is offline. Reconnect and try again.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          });
+      }
+    })());
     return;
   }
-  // An exact allowlist prevents private data or arbitrary URLs entering the cache.
-  if (!url.search && STATIC.includes(url.pathname)) {
-    event.respondWith(caches.open(CACHE).then(cache => cache.match(request)).then(hit => hit || fetch(request)));
-  }
+
+  // Only an explicit same-origin allowlist enters Cache Storage. Query strings,
+  // Supabase data, user-specific responses and all write requests bypass it.
+  if (url.search || !STATIC.includes(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type !== 'opaque') {
+        await cache.put(request, response.clone());
+      }
+      return response;
+    } catch (error) {
+      return cached || new Response('', { status: 504, statusText: 'Offline' });
+    }
+  })());
 });
 
-/* ── Push: an alert that reaches a locked phone ──────────────────────────────
-   The sender (iHotel's worker) sends a small JSON message. This shows it in the
-   phone's notification shade even when the app is closed, and opens the right
-   screen when it is tapped. Nothing is stored here. */
-self.addEventListener('push', (event) => {
+/* Background Sync refreshes only public shell assets when connectivity returns.
+   It deliberately does not replay hotel writes, payments, orders or private records. */
+self.addEventListener('sync', event => {
+  if (event.tag === SHELL_SYNC_TAG) event.waitUntil(refreshPublicShell());
+});
+
+/* Periodic Background Sync likewise refreshes only the public app shell. The
+   browser/OS controls whether and when this low-priority event is delivered. */
+self.addEventListener('periodicsync', event => {
+  if (event.tag === PERIODIC_SYNC_TAG) event.waitUntil(refreshPublicShell());
+});
+
+/* Push messages come from iHotel's existing Web Push sender. */
+self.addEventListener('push', event => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; }
-  catch { data = { title: 'iHotel', body: event.data ? event.data.text() : '' }; }
-  const title = data.title || 'iHotel';
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'iHotel', body: event.data ? event.data.text() : '' };
+  }
+  const title = typeof data.title === 'string' && data.title.trim() ? data.title.slice(0, 100) : 'iHotel';
   const options = {
-    body: data.body || '',
+    body: typeof data.body === 'string' ? data.body.slice(0, 500) : '',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-    tag: data.tag || 'ihotel-alert',
+    tag: typeof data.tag === 'string' ? data.tag.slice(0, 100) : 'ihotel-alert',
     renotify: true,
     requireInteraction: false,
     timestamp: Date.now(),
-    data: { url: data.url || '/app.html', tab: data.tab || '' }
+    data: { url: typeof data.url === 'string' ? data.url : '/app', tab: data.tab || '' }
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
-self.addEventListener('notificationclick', (event) => {
+function safeNotificationTarget(data) {
+  const fallback = new URL('/app', self.location.origin);
+  try {
+    const supplied = new URL(data?.url || '/app', self.location.origin);
+    if (supplied.origin !== self.location.origin ||
+        !['/app', '/app/', '/app.html'].includes(supplied.pathname)) return fallback;
+    const tab = APP_TABS.has(data?.tab) ? data.tab :
+      (APP_TABS.has(supplied.searchParams.get('tab')) ? supplied.searchParams.get('tab') : '');
+    if (tab) fallback.searchParams.set('tab', tab);
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/app.html';
-  // Only ever a path on this origin: a payload can name a tab, never another site.
-  const target = (() => {
-    try {
-      const u = new URL(url, self.location.origin);
-      return u.origin === self.location.origin && u.pathname === '/app.html' ? u : new URL('/app.html', self.location.origin);
-    } catch { return new URL('/app.html', self.location.origin); }
-  })();
+  const target = safeNotificationTarget(event.notification.data || {});
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
-      if (!client.url.includes('/app.html')) continue;
+      let path = '';
+      try { path = new URL(client.url).pathname; } catch {}
+      if (!['/app', '/app/', '/app.html'].includes(path)) continue;
       try {
-        // An open app is told which screen to show, so the tap lands where the
-        // problem is instead of on whatever tab was last open.
-        if ('navigate' in client) await client.navigate(target.href).catch(() => {});
+        if ('navigate' in client) await client.navigate(target.href);
         if ('focus' in client) await client.focus();
         return;
-      } catch { /* the window may have been closed */ }
+      } catch {
+        // The existing window may have closed; open a fresh app window below.
+      }
     }
     if (self.clients.openWindow) await self.clients.openWindow(target.href);
   })());
 });
 
-/* A subscription can be replaced by the browser while iHotel is closed. This worker
-   cannot sign in, so it stays quiet: the app notices the missing subscription next
-   time the notification panel is opened and offers the button again, rather than
-   pretending alerts still work. */
-self.addEventListener('pushsubscriptionchange', (event) => {
+/* A changed browser subscription needs an authenticated app session before it can
+   be saved to the hotel account. The app re-checks subscription state on next open. */
+self.addEventListener('pushsubscriptionchange', event => {
   event.waitUntil(Promise.resolve());
 });
