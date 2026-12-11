@@ -1,0 +1,53 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "${brand}",
+      "size": "Large",
+      "weight": "Bolder",
+      "color": "Good",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "${description}",
+      "wrap": true,
+      "spacing": "Small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Quick actions",
+      "weight": "Bolder",
+      "spacing": "Medium"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute",
+      "title": "Open dashboard",
+      "verb": "open-dashboard",
+      "data": {
+        "tab": "overview"
+      }
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Open orders",
+      "verb": "open-orders",
+      "data": {
+        "tab": "orders"
+      }
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Open stock",
+      "verb": "open-stock",
+      "data": {
+        "tab": "stock"
+      }
+    }
+  ]
+}
