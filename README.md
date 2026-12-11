@@ -8,8 +8,9 @@ The recommended Windows experience is iHotel's installable Progressive Web App (
 
 1. Open Microsoft Edge and visit [https://ihotel.melyqratech.site/app](https://ihotel.melyqratech.site/app).
 2. Select **Settings and more → Apps → Install this site as an app** (or use the install icon in Edge's address bar when shown).
-3. The Windows-specific manifest sets the app identity and start screen to `/app`; the public landing page keeps its existing separate manifest.
 3. Open `edge://apps`, choose **Details** on iHotel, and pin it to Start, the taskbar, or create a desktop shortcut.
+
+The Windows-specific manifest sets the app identity and start screen to `/app`; the public landing page keeps its existing separate manifest.
 
 The app runs in a separate window and loads the current hosted iHotel experience. Hotel operations require an internet connection. The production site already includes a web app manifest, app icons, and a service worker. The service worker caches public static assets only; it does not cache authenticated or Supabase responses.
 
@@ -17,7 +18,7 @@ The legacy `downloads/ihotel-windows-preview.exe` is an x64 WebView2 launcher, b
 
 ## Microsoft Store release
 
-The PWA is the intended Store route. Enter `https://ihotel.melyqratech.site/app` in [PWA Builder](https://www.pwabuilder.com/) so it reads the Windows-specific manifest and launches directly into the hotel workspace. Microsoft documents the flow of reserving the product name in Partner Center, collecting the Package ID, Publisher ID, and Publisher display name, generating a Windows package, then submitting it for Store certification. The Microsoft Store developer-account enrollment and iHotel app reservation must be verified separately from any other Microsoft partner-program acceptance. See [Microsoft's PWA Store publishing guide](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/microsoft-store).
+The PWA is the intended Store route. Enter `https://ihotel.melyqratech.site/app` in [PWA Builder](https://www.pwabuilder.com/) so it reads the Windows-specific manifest and launches directly into the hotel workspace. Microsoft documents the flow of reserving the **iHotel Africa** product name in Partner Center, collecting the Package ID, Publisher ID, and Publisher display name, generating a Windows package, then submitting it for Store certification. The Microsoft Store developer-account enrollment and iHotel app reservation must be verified separately from any other Microsoft partner-program acceptance. See [Microsoft's PWA Store publishing guide](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/microsoft-store).
 
 
 ## Cloudflare production deployment
