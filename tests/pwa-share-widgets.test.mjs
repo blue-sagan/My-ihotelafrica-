@@ -47,8 +47,9 @@ test('the Windows Widgets Board card is public, actionable and has a valid scree
   assert.equal(widget.ms_ac_template, '/widgets/quick-actions-template.json');
   assert.equal(widget.data, '/widgets/quick-actions-data.json');
   assert.ok(widget.screenshots?.some(item =>
-    item.src === '/pwa-assets/widget-quick-actions.png' && item.sizes === '600x400'
+    item.src === '/pwa-assets/widget-quick-actions.png' && item.sizes === '600x400' && item.platform === 'Windows' && item.type === 'image/png'
   ));
+  assert.ok(widget.icons?.some(item => item.src === '/icons/icon-192.png'));
   assert.ok(exists('widgets/quick-actions-template.json'));
   assert.ok(exists('widgets/quick-actions-data.json'));
   const template = JSON.parse(read('widgets/quick-actions-template.json'));
@@ -80,4 +81,8 @@ test('the service worker caches the note route and public widget resources only'
   assert.match(worker, /addEventListener\(['"]widgetclick['"]/);
   assert.match(worker, /updateByTag/);
   assert.match(worker, /openIHotelWidgetRoute/);
+  assert.match(worker, /getByTag\?\.\(WIDGET_TAG\)/);
+  assert.match(worker, /Keep already-installed Widgets Board instances rendered/);
+  assert.match(read('app.html'), /display-mode: window-controls-overlay/);
+  assert.match(read('app.html'), /titlebar-area-height/);
 });
