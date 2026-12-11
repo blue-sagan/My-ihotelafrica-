@@ -27,7 +27,7 @@ test('the 900 KB Excel workbook engine is loaded only when an XLSX file is opene
 
 const serviceWorker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 test('repeat admin visits cache the application shell scripts without preloading the Excel workbook engine', () => {
-  assert.match(serviceWorker, /ihotel-static-v32/);
+  assert.match(serviceWorker, /ihotel-static-v33/);
   assert.ok(serviceWorker.includes('"/app-main.js"'));
   assert.ok(serviceWorker.includes('"/supabase-js-2.49.10.min.js"'));
   assert.ok(!serviceWorker.includes('"/qrcode.js"'));
@@ -56,6 +56,6 @@ test('hotel logo data is excluded from the blocking workspace query and loaded o
 test('admin wallpaper uses the optimized 1280px sprite instead of the 5 MB original', () => {
   assert.match(backgrounds, /\/hotel-rotation\.webp/);
   assert.doesNotMatch(backgrounds, /assets\/backgrounds\/hotel-rotation\.webp/);
-  assert.ok(serviceWorker.includes('"/hotel-rotation.webp"'));
+  assert.match(serviceWorker, /['"]\\/hotel-rotation\\.webp['"]/);
   assert.ok(!serviceWorker.includes('/assets/backgrounds/hotel-rotation.webp'));
 });
