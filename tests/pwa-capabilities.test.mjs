@@ -101,7 +101,8 @@ test('service worker performs safe static-cache background and periodic refresh'
 
 test('offline navigation falls back to the cached public app shell without caching private API responses', () => {
   const worker = read('sw.js');
-  assert.match(worker, /cache\.match\(['"]\/app['"]\)/);
+  assert.ok(worker.includes("const appPath = url.pathname === '/app.html' ? '/app' : url.pathname"));
+  assert.match(worker, /cache\\.match\\(appPath\\)/);
   assert.match(worker, /cache\.match\(['"]\/offline\.html['"]\)/);
   assert.match(worker, /request\.method !== ['"]GET['"]/);
   assert.match(worker, /STATIC\.includes\(url\.pathname\)/);
