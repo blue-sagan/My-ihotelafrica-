@@ -69,7 +69,26 @@ window.addEventListener('offline',updateNetworkStatus);window.addEventListener('
 setTimeout(()=>{const n=document.getElementById('initial-loading');if(n)n.textContent='Still loading. Your connection may be slow; check your internet if this continues.'},8000);
 document.addEventListener('invalid',e=>{const el=e.target;if(!el.matches('input,select,textarea')||!el.parentNode)return;let note=el.parentNode.querySelector('.field-error');if(!note){note=document.createElement('span');note.className='field-error';note.setAttribute('role','alert');el.insertAdjacentElement('afterend',note)}note.textContent=el.validationMessage||'Check this field and try again.';el.setAttribute('aria-invalid','true')},true);
 document.addEventListener('input',e=>{const el=e.target;if(el.matches('input,select,textarea')&&el.checkValidity()){el.removeAttribute('aria-invalid');const note=el.parentNode?.querySelector('.field-error');if(note)note.remove()}});
-const app=document.getElementById('app'), out=document.getElementById('logout'), ownPasswordButton=document.getElementById('my-password'), teamChatShortcut=document.getElementById('team-chat-shortcut');let db,session,hotel,tab=(()=>{try{const t=new URLSearchParams(location.search).get('tab');return t&&/^[a-z-]{1,40}$/.test(t)?t:'overview'}catch{return 'overview'}})(),role='Admin',staffChoices=[];const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=document.getElementById('app'), out=document.getElementById('logout'), ownPasswordButton=document.getElementById('my-password'), teamChatShortcut=document.getElementById('team-chat-shortcut');let db,session,hotel,tab=(()=>{
+  try{
+    const query=new URLSearchParams(location.search);
+    const requestedProtocol=query.get('protocol');
+    if(requestedProtocol){
+      try{
+        const protocolUrl=new URL(requestedProtocol);
+        if(protocolUrl.protocol==='web+ihotel:'){
+          const protocolTab=(protocolUrl.hostname||protocolUrl.pathname.replace(/^\\/+/, '').split('/')[0]||'').toLowerCase();
+          const allowedTabs=new Set(['overview','rooms','reservations','housekeeping','guests','orders','tables','floor','menu','menu-design','stock','staff','reports','activity','settings','assistant','team-chat','attention','my-record']);
+          if(allowedTabs.has(protocolTab))return protocolTab;
+        }
+      }catch(error){
+        // Invalid custom-protocol input falls back to the normal app start tab.
+      }
+    }
+    const requestedTab=query.get('tab');
+    return requestedTab&&/^[a-z-]{1,40}$/.test(requestedTab)?requestedTab:'overview';
+  }catch{return 'overview'}
+})(),role='Admin',staffChoices=[];const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isManagement=()=>role==='Admin'||role==='Manager';
 const field=(label,name,type='text',attrs='')=>`<div class="field"><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" ${attrs}></div>`;
 function error(msg){const el=document.getElementById('error');if(el)el.textContent=msg}
