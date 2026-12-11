@@ -54,7 +54,6 @@ if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') 
         return;
       }
       window.__ihotelPendingStockFile = file;
-      window.dispatchEvent(new Event('ihotel-stock-file-launch'));
       if (!attachLaunchedStockFile()) {
         flash('Stock file received. Sign in with stock access to review it.');
       }
