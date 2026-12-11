@@ -26,9 +26,12 @@ test('app downloads live on their own page and are removed from the landing hero
   assert.match(landing, /href="\/downloads\.html"/);
   assert.doesNotMatch(landing, /href="\/downloads\/ihotel-(?:preview\.apk|windows-preview\.exe)"/);
   assert.match(downloads, /href="\/downloads\/ihotel-preview\.apk"/);
-  assert.match(downloads, /href="\/downloads\/ihotel-windows-preview\.exe"/);
+  assert.match(downloads, /Install iHotel on Windows/);
+  assert.match(downloads, /Install this site as an app/);
+  assert.match(downloads, /edge:\/\/apps/);
+  assert.doesNotMatch(downloads, /href="\/downloads\/ihotel-windows-preview\.exe"/);
+  assert.doesNotMatch(downloads, /WebView2 Runtime/);
   assert.match(downloads, /Android 6 or later/);
-  assert.match(downloads, /WebView2 Runtime/);
 });
 
 test('ProductOS badge is removed from every page', async () => {

@@ -18,3 +18,5 @@
 /.assetsignore
 /chat-room.js
 /seo-worker-core.js
+# Legacy Windows preview has no embedded Authenticode signature; use the installable PWA instead.
+/downloads/ihotel-windows-preview.exe
