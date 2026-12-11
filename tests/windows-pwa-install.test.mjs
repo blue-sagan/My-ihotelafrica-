@@ -11,6 +11,7 @@ test('Windows downloads recommend the current iHotel PWA instead of the legacy E
   assert.match(page, /Install this site as an app/);
   assert.match(page, /edge:\/\/apps/);
   assert.doesNotMatch(page, /ihotel-windows-preview\.exe/);
+  assert.match(read('.assetsignore'), /^\\/downloads\\/ihotel-windows-preview\\.exe$/m);
 });
 
 test('iHotel keeps the secure PWA requirements needed for Windows installation', () => {
