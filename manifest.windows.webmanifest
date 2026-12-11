@@ -96,15 +96,16 @@
     "client_mode": "navigate-existing"
   },
   "display_override": [
-    "window-controls-overlay",
     "tabbed",
+    "window-controls-overlay",
     "standalone"
   ],
   "tab_strip": {
     "home_tab": {
       "scope_patterns": [
         {
-          "pathname": "/app*"
+          "pathname": "/app",
+          "search": ""
         }
       ]
     },
