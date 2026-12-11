@@ -44,6 +44,8 @@ test('Windows PWA exposes real app shortcuts and supported launch capabilities',
   assert.ok(windows.shortcuts.some(item => item.url === '/app?tab=reservations'));
   assert.ok(windows.shortcuts.some(item => item.url === '/app?tab=orders'));
   assert.ok(Array.isArray(windows.display_override));
+  assert.deepEqual(windows.display_override, ['tabbed', 'window-controls-overlay', 'standalone']);
+  assert.equal(windows.tab_strip.new_tab_button.url, '/app?tab=overview');
   assert.ok(windows.launch_handler?.client_mode);
   assert.ok(windows.edge_side_panel?.preferred_width);
 });
