@@ -24,7 +24,7 @@ The Share Target opens a small **device-local quick-note** page. Shared text is 
 
 The Windows manifest also declares a Widgets Board quick-actions card, Edge Side Panel, Window Controls Overlay, and Tabbed Display. The widget contains no private hotel data; its actions simply open the normal sign-in-protected iHotel workspace.
 
-The v34 service worker precaches the public workspace shell and the note page, responds to Background Sync and Periodic Background Sync with **public asset refresh only**, and keeps the existing per-device opt-in Web Push behaviour. It does not cache authenticated records or queue/replay orders, reservations, stock changes, or payments. Offline access is limited to the cached shell and device-local notes; operational hotel work still needs a connection.
+The v35 service worker precaches the public workspace shell and the note page, responds to Background Sync and Periodic Background Sync with **public asset refresh only**, and keeps the existing per-device opt-in Web Push behaviour. It does not cache authenticated records or queue/replay orders, reservations, stock changes, or payments. Offline access is limited to the cached shell and device-local notes; operational hotel work still needs a connection.
 
 Browser/Windows support varies. Periodic sync and widgets are optional platform features; the browser and operating system decide whether and when background events run.
 
