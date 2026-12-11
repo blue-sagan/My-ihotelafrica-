@@ -2,6 +2,23 @@
 
 iHotel is a multi-hotel hospitality operations PWA. The production frontend and Worker are deployed to Cloudflare.
 
+## Windows PC app
+
+The recommended Windows experience is iHotel's installable Progressive Web App (PWA), served from the production Cloudflare domain:
+
+1. Open Microsoft Edge and visit [https://ihotel.melyqratech.site/](https://ihotel.melyqratech.site/).
+2. Select **Settings and more → Apps → Install this site as an app** (or use the install icon in Edge's address bar when shown).
+3. Open `edge://apps`, choose **Details** on iHotel, and pin it to Start, the taskbar, or create a desktop shortcut.
+
+The app runs in a separate window and loads the current hosted iHotel experience. Hotel operations require an internet connection. The production site already includes a web app manifest, app icons, and a service worker. The service worker caches public static assets only; it does not cache authenticated or Supabase responses.
+
+The legacy `downloads/ihotel-windows-preview.exe` is an x64 WebView2 launcher, but it has no embedded Authenticode signature. It is not the Microsoft Store package and is excluded from the Cloudflare public asset bundle. Do not distribute it as the Windows installer.
+
+## Microsoft Store release
+
+The PWA is the intended Store route. Microsoft documents a flow of reserving the product name in Partner Center, collecting the Package ID, Publisher ID, and Publisher display name, generating a Windows package with [PWA Builder](https://www.pwabuilder.com/), then submitting it for Store certification. The Microsoft Store developer-account enrollment and iHotel app reservation must be verified separately from any other Microsoft partner-program acceptance. See [Microsoft's PWA Store publishing guide](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/microsoft-store).
+
+
 ## Cloudflare production deployment
 
 The repository includes a GitHub Actions workflow at `.github/workflows/deploy-cloudflare.yml`. It runs the project test suite and then deploys the existing `ihotelafrica` Worker and its static assets with Wrangler.
