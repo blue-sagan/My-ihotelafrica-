@@ -3,6 +3,8 @@ name: Deploy iHotel to Cloudflare Workers
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,22 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: latest
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path rust/ihotel-performance/Cargo.toml
+
+      - name: Build optimized Rust WebAssembly module
+        run: cd rust/ihotel-performance && wasm-pack build --target web --release --out-dir ../../wasm/ihotel-performance
+
       - name: Run project tests
         run: npm test
 
@@ -32,6 +50,7 @@ jobs:
         run: node --check seo-worker.js
 
       - name: Check Cloudflare credentials are configured
+        if: github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -40,6 +59,7 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets."; exit 1; }
 
       - name: Deploy Worker and static assets
+        if: github.event_name != 'pull_request'
         run: npx --yes wrangler@4.148.0 deploy --config wrangler.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

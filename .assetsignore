@@ -2,6 +2,7 @@
 /.github/
 /.productos/
 /node_modules/
+/rust/
 /tests/
 /supabase/
 /screenshots/

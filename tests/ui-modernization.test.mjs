@@ -43,7 +43,7 @@ test('ProductOS badge is removed from every page', async () => {
 });
 
 test('iHotel Pay uses guest scoped tokens and server verified M-Pesa payment status', () => {
-  assert.match(app, /src="payment-ui\.js"/);
+  assert.match(app, /ensureFeatureScripts\(\['\/payment-ui\.js'\]\)\.then\(\(\)=>guestPage\(tableId\)\)/);
   assert.match(app, /p_guest_token_hash=await IHotelPay\.hashGuestToken/);
   assert.match(app, /paymentOptions=Array\.isArray\(data\.payment_options\)/);
   assert.match(paymentUi, /crypto\.getRandomValues\(new Uint8Array\(32\)\)/);

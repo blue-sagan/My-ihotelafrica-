@@ -1,15 +1,30 @@
 /* iHotel offline shell: cache public static assets only. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v35';
+const CACHE = 'ihotel-static-v36';
 const STATIC = [
-  '/team-chat.js', '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
+  '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
   '/hotel-rotation.webp', '/manifest.webmanifest', '/manifest.windows.webmanifest',
   '/pwa-assets/desktop.png', '/pwa-assets/mobile.png', '/pwa-assets/widget-quick-actions.png',
   '/widgets/quick-actions-template.json', '/widgets/quick-actions-data.json',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png',
-  '/app-main.js', '/supabase-js-2.49.10.min.js', '/stock-sheet.js', '/stock-feature.js',
-  '/assistant-panel.js', '/command-centre.js', '/super-admin.js', '/room-workflow.js',
-  '/care-panel.js', '/care-staff.js', '/floor-plan.js', '/attention-panel.js', '/zone-panel.js',
-  '/distribution-panel.js', '/payment-ui.js', '/public-assistant.js', '/pwa-register.js'
+  '/app-main.js', '/supabase-js-2.49.10.min.js', '/command-centre.js', '/rust-performance.js',
+  '/public-assistant.js', '/pwa-register.js'
+];
+const LAZY_STATIC = [
+  '/super-admin.js',
+  '/wasm/ihotel-performance/ihotel_performance.js',
+  '/wasm/ihotel-performance/ihotel_performance_bg.wasm',
+  '/stock-sheet.js',
+  '/stock-feature.js',
+  '/assistant-panel.js',
+  '/room-workflow.js',
+  '/care-panel.js',
+  '/care-staff.js',
+  '/floor-plan.js',
+  '/attention-panel.js',
+  '/zone-panel.js',
+  '/distribution-panel.js',
+  '/team-chat.js',
+  '/payment-ui.js'
 ];
 const SHELL_PAGES = ['/', '/app', '/new-note', '/offline.html'];
 const SHELL_SYNC_TAG = 'ihotel-shell-refresh';
@@ -94,7 +109,7 @@ self.addEventListener('fetch', event => {
 
   // Only an explicit same-origin allowlist enters Cache Storage. Query strings,
   // Supabase data, user-specific responses and all write requests bypass it.
-  if (url.search || !STATIC.includes(url.pathname)) return;
+  if (url.search || (!STATIC.includes(url.pathname) && !LAZY_STATIC.includes(url.pathname))) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request);
