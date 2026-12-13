@@ -231,7 +231,7 @@ const FEATURE_SCRIPTS_BY_TAB={
  'my-record':['/attention-panel.js']
 };
 const featureScriptPromises=new Map();
-function ensureFeatureScripts(paths){
+async function ensureFeatureScripts(paths){
  return paths.reduce((chain,path)=>chain.then(()=>{
   if(featureScriptPromises.has(path))return featureScriptPromises.get(path);
   const pending=new Promise((resolve,reject)=>{
