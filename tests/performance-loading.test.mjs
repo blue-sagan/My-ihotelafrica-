@@ -133,8 +133,9 @@ test('tables and reservation workspace lookups run alongside the primary tab req
 test('public and admin entry points warm the Supabase connection before authentication queries', () => {
   const landing = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const projectOrigin = 'https://uckdgzsfsrpjpskybwnp.supabase.co';
+  const dnsOrigin = '//uckdgzsfsrpjpskybwnp.supabase.co';
   for (const html of [app, landing]) {
     assert.ok(html.includes('rel="preconnect" href="' + projectOrigin + '" crossorigin'));
-    assert.ok(html.includes('rel="dns-prefetch" href="' + projectOrigin + '"'));
+    assert.ok(html.includes('rel="dns-prefetch" href="' + dnsOrigin + '"'));
   }
 });
