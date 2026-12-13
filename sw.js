@@ -1,5 +1,5 @@
 /* iHotel offline shell: cache public static assets only. Never cache authenticated or Supabase responses. */
-const CACHE = 'ihotel-static-v36';
+const CACHE = 'ihotel-static-v37';
 const STATIC = [
   '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
   '/hotel-rotation.webp', '/manifest.webmanifest', '/manifest.windows.webmanifest',
