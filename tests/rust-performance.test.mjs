@@ -37,3 +37,12 @@ test('Rust source and wasm build are part of the repository build, not served as
   assert.match(workflow, /cargo test/);
   assert.match(ignore, /^\/rust\/$/m);
 });
+
+test('Rust WebAssembly release is optimized for size and its generated assets are cacheable', () => {
+  const cargo = readFileSync(new URL('../rust/ihotel-performance/Cargo.toml', import.meta.url), 'utf8');
+  const serviceWorker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(cargo, /\[profile\.release\]/);
+  assert.match(cargo, /lto\s*=\s*true/);
+  assert.match(serviceWorker, /'\/rust-performance\.js'/);
+  assert.match(serviceWorker, /'\/wasm\/ihotel-performance\/ihotel_performance_bg\.wasm'/);
+});
