@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const stock = readFileSync(new URL('../stock-feature.js', import.meta.url), 'utf8');
+const stockSheet = readFileSync(new URL('../stock-sheet.js', import.meta.url), 'utf8');
 const mainSource = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
 const backgrounds = readFileSync(new URL('../admin-backgrounds.js', import.meta.url), 'utf8');
 
@@ -175,4 +176,20 @@ test('critical admin stylesheets are discovered before the large inline styleshe
     const position = head.indexOf('href="' + href + '"');
     assert.ok(position >= 0 && position < inlineStyle, href + ' should start loading before inline CSS is parsed');
   }
+});
+
+test('stock spreadsheet renders a bounded window instead of thousands of input elements', () => {
+  assert.match(stockSheet, /const STOCK_RENDER_PAGE_SIZE\s*=\s*100/);
+  assert.match(stockSheet, /function renderStockPage\(/);
+  assert.match(stockSheet, /filteredIndices\.slice\(page\*STOCK_RENDER_PAGE_SIZE/);
+  assert.match(stockSheet, /data-stock-next/);
+  assert.doesNotMatch(stockSheet, /<tbody>\$\{rows\.map/);
+});
+
+test('stock pagination preserves every loaded row for search, filtering and saving', () => {
+  assert.match(stockSheet, /const rows=items\.map/);
+  assert.match(stockSheet, /function collectFilteredIndices\(/);
+  assert.match(stockSheet, /dirty\(\)/);
+  assert.match(stockSheet, /data-stock-prev/);
+  assert.match(stockSheet, /data-stock-page/);
 });
