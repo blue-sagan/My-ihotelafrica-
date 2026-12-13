@@ -193,3 +193,19 @@ test('stock pagination preserves every loaded row for search, filtering and savi
   assert.match(stockSheet, /data-stock-prev/);
   assert.match(stockSheet, /data-stock-page/);
 });
+
+test('stock tab loads a bounded first page and fetches older batches only on demand', () => {
+  assert.match(mainSource, /const STOCK_BATCH_PAGE_SIZE\s*=\s*200/);
+  assert.match(mainSource, /tab==='stock'\)query=query\.order\('created_at',[\s\S]*?limit\(STOCK_BATCH_PAGE_SIZE\)/);
+  assert.match(mainSource, /async function loadOlderStockBatches\(/);
+  assert.match(mainSource, /created_at\.lt\./);
+  assert.match(mainSource, /created_at\.eq\./);
+  assert.match(mainSource, /stockSheetController\.append\(/);
+  assert.match(stockSheet, /append:\s*newItems\s*=>/);
+});
+
+test('stock workspace provides a retryable older-batch control', () => {
+  assert.match(stock, /id="stock-load-older"/);
+  assert.match(mainSource, /stock-load-older/);
+  assert.match(mainSource, /window\.iHotelLoadOlderStockBatches/);
+});
