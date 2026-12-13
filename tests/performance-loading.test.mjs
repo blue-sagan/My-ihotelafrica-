@@ -61,7 +61,7 @@ test('admin wallpaper uses the optimized 1280px sprite instead of the 5 MB origi
 });
 
 test('large feature modules are not downloaded in the first application shell', () => {
-  for (const path of ['/stock-sheet.js','/stock-feature.js','/assistant-panel.js','/room-workflow.js','/care-panel.js','/care-staff.js','/floor-plan.js','/attention-panel.js','/zone-panel.js','/distribution-panel.js','/team-chat.js','/payment-ui.js']) {
+  for (const path of ['/super-admin.js','/stock-sheet.js','/stock-feature.js','/assistant-panel.js','/room-workflow.js','/care-panel.js','/care-staff.js','/floor-plan.js','/attention-panel.js','/zone-panel.js','/distribution-panel.js','/team-chat.js','/payment-ui.js']) {
     assert.ok(!app.includes('src="' + path + '"'), path + ' should be loaded on demand');
   }
   assert.match(mainSource, /async function ensureFeatureScripts/);
