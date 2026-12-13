@@ -6,11 +6,13 @@ const STATIC = [
   '/pwa-assets/desktop.png', '/pwa-assets/mobile.png', '/pwa-assets/widget-quick-actions.png',
   '/widgets/quick-actions-template.json', '/widgets/quick-actions-data.json',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png',
-  '/app-main.js', '/supabase-js-2.49.10.min.js', '/command-centre.js',
+  '/app-main.js', '/supabase-js-2.49.10.min.js', '/command-centre.js', '/rust-performance.js',
   '/public-assistant.js', '/pwa-register.js'
 ];
 const LAZY_STATIC = [
   '/super-admin.js',
+  '/wasm/ihotel-performance/ihotel_performance.js',
+  '/wasm/ihotel-performance/ihotel_performance_bg.wasm',
   '/stock-sheet.js',
   '/stock-feature.js',
   '/assistant-panel.js',
