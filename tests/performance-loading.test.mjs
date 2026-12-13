@@ -118,3 +118,13 @@ test('super-admin initialization does not hold up the normal hotel workspace loa
   assert.doesNotMatch(load.slice(0, load.indexOf('if(!list.length)')), /await superAdminReady/);
   assert.match(load, /if\(!list\.length\)\{await superAdminReady/);
 });
+
+
+test('tables and reservation workspace lookups run alongside the primary tab request', () => {
+  const dashboard = mainSource.match(/async function dashboard\([\s\S]*?\nasync function loadOverviewCounts/)?.[0] || '';
+  assert.match(dashboard, /const \[primaryResult,roomsResult,staffResult\]=await Promise\.all\(\[/);
+  assert.match(dashboard, /tab==='reservations'\?db\.from\('hotel_rooms'\)/);
+  assert.match(dashboard, /tab==='tables'\?db\.from\('hotel_staff'\)/);
+  assert.match(dashboard, /if\(roomsResult\.error\)/);
+  assert.match(dashboard, /if\(staffResult\.error\)/);
+});
