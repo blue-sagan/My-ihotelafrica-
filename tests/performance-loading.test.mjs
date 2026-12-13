@@ -166,3 +166,13 @@ test('landing public assistant is discovered in the document head', () => {
   const head = landing.slice(0, landing.indexOf('</head>'));
   assert.ok(head.includes('src="/public-assistant.js"'));
 });
+
+
+test('critical admin stylesheets are discovered before the large inline stylesheet', () => {
+  const head = app.slice(0, app.indexOf('</head>'));
+  const inlineStyle = head.indexOf('<style>');
+  for (const href of ['/tailadmin-ihotel.css','/admin-backgrounds.css']) {
+    const position = head.indexOf('href="' + href + '"');
+    assert.ok(position >= 0 && position < inlineStyle, href + ' should start loading before inline CSS is parsed');
+  }
+});
