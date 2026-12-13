@@ -200,7 +200,7 @@ test('stock tab loads a bounded first page and fetches older batches only on dem
   assert.match(mainSource, /async function loadOlderStockBatches\(/);
   assert.match(mainSource, /created_at\.lt\./);
   assert.match(mainSource, /created_at\.eq\./);
-  assert.match(mainSource, /stockSheetController\.append\(/);
+  assert.match(mainSource, /stockSheetController\.append(?:\?\.)?\(/);
   assert.match(stockSheet, /append:\s*newItems\s*=>/);
 });
 
