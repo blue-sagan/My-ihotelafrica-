@@ -7,6 +7,7 @@ const STATIC = [
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png',
 ];
 const LAZY_STATIC = [
+  '/super-admin.js',
   '/stock-sheet.js',
   '/stock-feature.js',
   '/assistant-panel.js',
