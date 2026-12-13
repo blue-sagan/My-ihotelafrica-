@@ -1,10 +1,13 @@
 /* iHotel offline shell: cache public static assets only. Never cache authenticated or Supabase responses. */
 const CACHE = 'ihotel-static-v36';
 const STATIC = [
+  '/tailadmin-ihotel.css', '/admin-backgrounds.css', '/admin-backgrounds.js',
   '/hotel-rotation.webp', '/manifest.webmanifest', '/manifest.windows.webmanifest',
   '/pwa-assets/desktop.png', '/pwa-assets/mobile.png', '/pwa-assets/widget-quick-actions.png',
   '/widgets/quick-actions-template.json', '/widgets/quick-actions-data.json',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/ihotel-logo.png',
+  '/app-main.js', '/supabase-js-2.49.10.min.js', '/command-centre.js',
+  '/public-assistant.js', '/pwa-register.js'
 ];
 const LAZY_STATIC = [
   '/super-admin.js',
