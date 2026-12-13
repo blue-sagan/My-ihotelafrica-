@@ -243,8 +243,7 @@ function ensureFeatureScripts(paths){
  }),Promise.resolve());
 }
 function ensureFeatureScriptsForTab(){
- const paths=[...(FEATURE_SCRIPTS_BY_TAB[tab]||[])];
- if(tab==='housekeeping'&&role==='Housekeeping')paths.push('/care-staff.js');
+ const paths=tab==='housekeeping'&&role==='Housekeeping'?['/care-staff.js']:[...(FEATURE_SCRIPTS_BY_TAB[tab]||[])];
  if(tab==='settings')paths.push('/payment-ui.js','/floor-plan.js');
  return ensureFeatureScripts(paths);
 }
