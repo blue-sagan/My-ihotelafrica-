@@ -113,7 +113,7 @@ fn compute(input: &Value) -> Result<Value, String> {
 pub fn dashboard_summary(input: &str) -> Result<String, JsValue> {
     let value: Value = serde_json::from_str(input)
         .map_err(|error| JsValue::from_str(&format!("Invalid dashboard input: {error}")))?;
-    let summary = compute(&value).map_err(|error| JsValue::from_str(error))?;
+    let summary = compute(&value).map_err(|error| JsValue::from_str(&error))?;
     serde_json::to_string(&summary)
         .map_err(|error| JsValue::from_str(&format!("Could not encode dashboard summary: {error}")))
 }
