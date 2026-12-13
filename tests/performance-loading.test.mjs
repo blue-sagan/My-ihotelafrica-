@@ -78,3 +78,43 @@ test('feature scripts are cached on first use without being precached at install
     assert.ok(!installAssets.includes("'" + path + "'"), path + ' should not be precached on first install');
   }
 });
+
+
+test('orders use a bounded field projection and deterministic keyset pagination', () => {
+  assert.match(mainSource, /const ORDER_PAGE_SIZE\s*=\s*100/);
+  assert.match(mainSource, /const ORDER_SELECT\s*=\s*['"]id,table_code,status,created_at,items,total['"]/);
+  assert.match(mainSource, /tab==='orders'\?ORDER_SELECT:'\*'/);
+  assert.match(mainSource, /function loadOlderOrders\(/);
+  assert.match(mainSource, /created_at\.lt\./);
+  assert.match(mainSource, /created_at\.eq\./);
+  assert.match(mainSource, /id\.lt\./);
+  assert.match(mainSource, /limit\(ORDER_PAGE_SIZE\)/);
+  assert.match(mainSource, /data-load-older/);
+});
+
+test('order refresh reads only the newest page and retains already loaded history', () => {
+  const refresh = mainSource.match(/async function refreshOrdersInPlace\([\s\S]*?\n}\nfunction bindOrderControls/)?.[0] || '';
+  assert.match(refresh, /select\(ORDER_SELECT\)/);
+  assert.match(refresh, /limit\(ORDER_PAGE_SIZE\)/);
+  assert.match(refresh, /mergeOrderRows\(currentItems/);
+  assert.doesNotMatch(refresh, /select\('\*'\)/);
+});
+
+test('reports use the operational summary RPC instead of downloading every order row', () => {
+  const dashboard = mainSource.match(/async function dashboard\([\s\S]*?\nasync function loadOverviewCounts/)?.[0] || '';
+  assert.match(dashboard, /tab==='reports'/);
+  assert.match(dashboard, /data:\[\],error:null/);
+  assert.match(mainSource, /db\.rpc\('hotel_operational_report'/);
+});
+
+test('order and overview background polling use a 30-second cadence', () => {
+  assert.match(mainSource, /const AUTO_REFRESH_INTERVALS=\{orders:30000,overview:30000\}/);
+  assert.match(mainSource, /setInterval\(refreshActiveWorkspace,30000\)/);
+});
+
+test('super-admin initialization does not hold up the normal hotel workspace load', () => {
+  const load = mainSource.match(/async function load\(\)[\s\S]*?\n\nfunction setup\(\)/)?.[0] || '';
+  assert.match(load, /const superAdminReady=/);
+  assert.doesNotMatch(load.slice(0, load.indexOf('if(!list.length)')), /await superAdminReady/);
+  assert.match(load, /if\(!list\.length\)\{await superAdminReady/);
+});
