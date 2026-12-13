@@ -37,7 +37,34 @@ async function renderCommandCentre(hotelId){
  const root=document.getElementById('overview-counts'),userId=session?.user?.id;if(!root||!isManagement())return;
  const current=()=>root.isConnected&&document.getElementById('overview-counts')===root&&hotel?.id===hotelId&&session?.user?.id===userId&&tab==='overview'&&isManagement();
  const dates=commandDay(),money=n=>'KSh '+Number(n).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
- async function rows(table,columns,filter=()=>{},max=10000){let all=[];for(let offset=0;offset<=max;offset+=500){let q=db.from(table).select(columns).eq('hotel_id',hotelId).order('id').range(offset,offset+499);q=filter(q)||q;const r=await q;if(r.error)throw Error('Unavailable');all.push(...(r.data||[]));if(all.length>max)throw Error('Too many records');if((r.data||[]).length<500)return all;}throw Error('Too many records');}
+ const COMMAND_QUERY_PAGE_SIZE=1000;
+const COMMAND_QUERY_CONCURRENCY=4;
+async function rows(table,columns,filter=()=>{},max=10000){
+ const offsets=Array.from({length:Math.ceil(max/COMMAND_QUERY_PAGE_SIZE)},(_,index)=>index*COMMAND_QUERY_PAGE_SIZE);
+ const all=[];
+ for(let start=0;start<offsets.length;start+=COMMAND_QUERY_CONCURRENCY){
+  const pages=await Promise.all(offsets.slice(start,start+COMMAND_QUERY_CONCURRENCY).map(async offset=>{
+   let query=db.from(table).select(columns).eq('hotel_id',hotelId).order('id')
+    .range(offset,Math.min(offset+COMMAND_QUERY_PAGE_SIZE-1,max-1));
+   query=filter(query)||query;
+   return query;
+  }));
+  for(const result of pages){
+   if(result.error)throw Error('Unavailable');
+   all.push(...(result.data||[]));
+  }
+ }
+ // Detect an over-limit dataset with one lightweight row, rather than
+ // downloading another full page or silently calculating partial totals.
+ if(all.length===max){
+  let probe=db.from(table).select('id').eq('hotel_id',hotelId).order('id').range(max,max);
+  probe=filter(probe)||probe;
+  const result=await probe;
+  if(result.error)throw Error('Unavailable');
+  if((result.data||[]).length)throw Error('Too many records');
+ }
+ return all;
+}
  const jobs={orders:()=>rows('hotel_orders','id,status,total,created_at',q=>q.gte('created_at',dates.weekStart).lt('created_at',dates.end)),paid:()=>rows('hotel_orders','id,total',q=>q.eq('payment_status','paid').gte('paid_at',dates.start).lt('paid_at',dates.end)),rooms:()=>rows('hotel_rooms','id,number,status'),stock:()=>rows('hotel_stock_batches','id,name,quantity,unit,low_stock,unit_cost,expiry_date'),tasks:async()=>{const r=await db.rpc('care_task_list',{p_hotel:hotelId});if(r.error||!Array.isArray(r.data))throw Error('Unavailable');return r.data},activity:async()=>{const r=await db.from('hotel_activity_log').select('id,entity,action,occurred_at').eq('hotel_id',hotelId).gte('occurred_at',dates.start).lt('occurred_at',dates.end).order('occurred_at',{ascending:false}).limit(8);if(r.error)throw Error('Unavailable');return r.data||[]}};
  const data={},errors=[];await Promise.all(Object.entries(jobs).map(async([k,fn])=>{try{data[k]=await fn()}catch{errors.push(k);data[k]=null}}));if(!current())return;
  const s=await commandSummary(data.orders||[],data.rooms||[],data.stock||[],dates.day),tasks=(data.tasks||[]).filter(t=>!['Completed','Cancelled'].includes(t.state));const unavailable='<span class="cc-unavailable">Unavailable</span>';
