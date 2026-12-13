@@ -77,7 +77,7 @@ const app=document.getElementById('app'), out=document.getElementById('logout'),
       try{
         const protocolUrl=new URL(requestedProtocol);
         if(protocolUrl.protocol==='web+ihotel:'){
-          const protocolTab=(protocolUrl.hostname||protocolUrl.pathname.replace(/^\\/+/, '').split('/')[0]||'').toLowerCase();
+          const protocolTab=(protocolUrl.hostname||protocolUrl.pathname.replace(/^\/+/, '').split('/')[0]||'').toLowerCase();
           const allowedTabs=new Set(['overview','rooms','reservations','housekeeping','guests','orders','tables','floor','menu','menu-design','stock','staff','reports','activity','settings','assistant','team-chat','attention','my-record']);
           if(allowedTabs.has(protocolTab))return protocolTab;
         }
