@@ -59,3 +59,10 @@ test('public software schema advertises the published Kenyan monthly subscriptio
 test('temporary Wrangler build output is excluded from public static assets', () => {
   assert.ok(ignored.includes('/.wrangler/'));
 });
+
+test('CI checks syntax for browser modules as well as the Cloudflare Worker', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  for (const file of ['app-main.js','command-centre.js','stock-sheet.js','stock-feature.js','rust-performance.js','payment-ui.js','super-admin.js','seo-worker.js','seo-worker-core.js']) {
+    assert.ok(ci.includes('node --check ' + file), 'CI must syntax-check ' + file);
+  }
+});
