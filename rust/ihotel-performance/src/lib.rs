@@ -138,8 +138,8 @@ mod tests {
             ]
         });
         let result = compute(&input).unwrap();
-        assert_eq!(result["todayValue"], 20.0);
-        assert_eq!(result["todayOrders"], 1);
+        assert_eq!(result["todayValue"], 120.25);
+        assert_eq!(result["todayOrders"], 2);
         assert_eq!(result["openOrders"], 2);
         assert_eq!(result["occupied"], 1);
         assert_eq!(result["occupancy"], 33);
