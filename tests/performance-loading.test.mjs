@@ -150,3 +150,19 @@ test('guest and reservation history load in bounded pages with keyset continuati
   assert.match(mainSource, /created_at\.eq\./);
   assert.match(mainSource, /limit\(GENERIC_PAGE_SIZE\)/);
 });
+
+
+test('critical admin scripts are discovered in the document head and downloaded during HTML parsing', () => {
+  const head = app.slice(0, app.indexOf('</head>'));
+  for (const path of ['supabase-js-2.49.10.min.js','/rust-performance.js','command-centre.js','/app-main.js','/admin-backgrounds.js','/public-assistant.js']) {
+    assert.ok(head.includes('src="' + path + '"'), path + ' should start loading from the head');
+  }
+  const body = app.slice(app.indexOf('</head>'));
+  assert.doesNotMatch(body, /<script[^>]+src=["'](?:supabase-js-2\.49\.10\.min\.js|\/rust-performance\.js|command-centre\.js|\/app-main\.js|\/admin-backgrounds\.js|\/public-assistant\.js)["']/);
+});
+
+test('landing public assistant is discovered in the document head', () => {
+  const landing = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const head = landing.slice(0, landing.indexOf('</head>'));
+  assert.ok(head.includes('src="/public-assistant.js"'));
+});
