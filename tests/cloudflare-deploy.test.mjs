@@ -55,3 +55,7 @@ test('public software schema advertises the published Kenyan monthly subscriptio
   assert.match(core, /1200/);
   assert.match(core, /schema\.org\/InStock/);
 });
+
+test('temporary Wrangler build output is excluded from public static assets', () => {
+  assert.ok(ignored.includes('/.wrangler/'));
+});
