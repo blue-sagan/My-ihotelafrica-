@@ -71,7 +71,9 @@ test('large feature modules are not downloaded in the first application shell', 
 test('feature scripts are cached on first use without being precached at installation', () => {
   assert.match(serviceWorker, /const LAZY_STATIC = \[/);
   assert.match(serviceWorker, /LAZY_STATIC\.includes\(url\.pathname\)/);
-  const installAssets = serviceWorker.slice(serviceWorker.indexOf('const STATIC = ['), serviceWorker.indexOf('const SHELL_PAGES'));
+  const staticStart = serviceWorker.indexOf('const STATIC = [');
+  const staticEnd = serviceWorker.indexOf('];', staticStart);
+  const installAssets = serviceWorker.slice(staticStart, staticEnd + 2);
   for (const path of ['/team-chat.js','/floor-plan.js','/distribution-panel.js','/payment-ui.js','/attention-panel.js','/zone-panel.js']) {
     assert.ok(!installAssets.includes("'" + path + "'"), path + ' should not be precached on first install');
   }
