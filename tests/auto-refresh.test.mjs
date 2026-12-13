@@ -6,7 +6,7 @@ const centre = readFileSync(new URL('../command-centre.js', import.meta.url), 'u
 test('orders refresh in place without replacing the whole dashboard', () => {
   assert.match(app, /async function refreshOrdersInPlace\(/);
   assert.match(app, /renderOrders\(currentItems\)/);
-  assert.match(app, /automatically every 15 seconds/);
+  assert.match(app, /automatically every 30 seconds/);
 });
 test('admin overview refreshes periodically and reports last update time', () => {
   assert.match(app, /async function refreshActiveWorkspace\(/);
