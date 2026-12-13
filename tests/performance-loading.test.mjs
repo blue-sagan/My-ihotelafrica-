@@ -126,5 +126,5 @@ test('tables and reservation workspace lookups run alongside the primary tab req
   assert.match(dashboard, /tab==='reservations'\?db\.from\('hotel_rooms'\)/);
   assert.match(dashboard, /tab==='tables'\?db\.from\('hotel_staff'\)/);
   assert.match(dashboard, /if\(roomsResult\.error\)/);
-  assert.match(dashboard, /if\(staffResult\.error\)/);
+  assert.match(dashboard, /staffResult\.error\?\[\]:\(staffResult\.data\|\|\[\]\)/);
 });
