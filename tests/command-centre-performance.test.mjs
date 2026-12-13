@@ -21,3 +21,12 @@ test('dashboard paging checks for overflow without downloading records beyond it
   assert.match(source, /\.select\('id'\)[\s\S]*?\.range\(max,max\)/);
   assert.match(source, /Too many records/);
 });
+
+test('stale owner-dashboard requests are aborted when leaving the overview', () => {
+  const app = readFileSync(new URL('../app-main.js', import.meta.url), 'utf8');
+  assert.match(source, /let commandCentreController=null/);
+  assert.match(source, /function abortCommandCentre\(/);
+  assert.match(source, /\.abortSignal\(controller\.signal\)/);
+  assert.match(source, /window\.iHotelCancelCommandCentre=abortCommandCentre/);
+  assert.match(app, /if\(tab!=='overview'\)window\.iHotelCancelCommandCentre\?\.\(\)/);
+});
