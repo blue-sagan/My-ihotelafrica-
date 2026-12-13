@@ -83,7 +83,7 @@ test('feature scripts are cached on first use without being precached at install
 test('orders use a bounded field projection and deterministic keyset pagination', () => {
   assert.match(mainSource, /const ORDER_PAGE_SIZE\s*=\s*100/);
   assert.match(mainSource, /const ORDER_SELECT\s*=\s*['"]id,table_code,status,created_at,items,total['"]/);
-  assert.match(mainSource, /const columns=tab==='orders'\\?ORDER_SELECT:/);
+  assert.ok(mainSource.includes("const columns=tab==='orders'?ORDER_SELECT:"));
   assert.match(mainSource, /function loadOlderOrders\(/);
   assert.match(mainSource, /created_at\.lt\./);
   assert.match(mainSource, /created_at\.eq\./);
