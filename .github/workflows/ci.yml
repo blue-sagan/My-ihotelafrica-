@@ -25,7 +25,14 @@ jobs:
       - name: Run project tests
         run: npm test
 
-      - name: Validate Cloudflare Worker syntax
+      - name: Validate browser and Cloudflare JavaScript syntax
         run: |
+          node --check app-main.js
+          node --check command-centre.js
+          node --check stock-sheet.js
+          node --check stock-feature.js
+          node --check rust-performance.js
+          node --check payment-ui.js
+          node --check super-admin.js
           node --check seo-worker.js
           node --check seo-worker-core.js
