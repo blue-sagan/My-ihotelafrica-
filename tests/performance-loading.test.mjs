@@ -122,7 +122,7 @@ test('super-admin initialization does not hold up the normal hotel workspace loa
 
 test('tables and reservation workspace lookups run alongside the primary tab request', () => {
   const dashboard = mainSource.match(/async function dashboard\([\s\S]*?\nasync function loadOverviewCounts/)?.[0] || '';
-  assert.match(dashboard, /const \[primaryResult,roomsResult,staffResult\]=await Promise\.all\(\[/);
+  assert.match(dashboard, /const \[primaryResult,roomsResult,staffResult,staffUsersResult\]=await Promise\.all\(\[/);
   assert.match(dashboard, /tab==='reservations'\?db\.from\('hotel_rooms'\)/);
   assert.match(dashboard, /tab==='tables'\?db\.from\('hotel_staff'\)/);
   assert.match(dashboard, /if\(roomsResult\.error\)/);
