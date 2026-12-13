@@ -59,3 +59,17 @@ test('admin wallpaper uses the optimized 1280px sprite instead of the 5 MB origi
   assert.ok(serviceWorker.includes('/hotel-rotation.webp'));
   assert.ok(!serviceWorker.includes('/assets/backgrounds/hotel-rotation.webp'));
 });
+
+test('large feature modules are not downloaded in the first application shell', () => {
+  for (const path of ['/stock-sheet.js','/stock-feature.js','/assistant-panel.js','/room-workflow.js','/care-panel.js','/care-staff.js','/floor-plan.js','/attention-panel.js','/zone-panel.js','/distribution-panel.js','/team-chat.js','/payment-ui.js']) {
+    assert.doesNotMatch(app, new RegExp('<script[^>]+src=["\\']' + path.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '["\\']'));
+  }
+  assert.match(mainSource, /async function ensureFeatureScripts/);
+  assert.match(mainSource, /FEATURE_SCRIPTS_BY_TAB/);
+});
+
+test('feature scripts are cached on first use without being precached at installation', () => {
+  assert.match(serviceWorker, /const LAZY_STATIC = \[/);
+  assert.match(serviceWorker, /LAZY_STATIC\.includes\(url\.pathname\)/);
+  assert.doesNotMatch(serviceWorker.slice(serviceWorker.indexOf('const STATIC = ['), serviceWorker.indexOf('const SHELL_PAGES')), /'\\/(team-chat|floor-plan|distribution-panel|payment-ui|attention-panel|zone-panel)\\.js'/);
+});
