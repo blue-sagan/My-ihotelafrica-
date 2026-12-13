@@ -139,3 +139,14 @@ test('public and admin entry points warm the Supabase connection before authenti
     assert.ok(html.includes('rel="dns-prefetch" href="' + dnsOrigin + '"'));
   }
 });
+
+
+test('guest and reservation history load in bounded pages with keyset continuation', () => {
+  assert.match(mainSource, /const GENERIC_PAGE_SIZE\s*=\s*100/);
+  assert.match(mainSource, /tab==='guests'\|\|tab==='reservations'/);
+  assert.match(mainSource, /function loadOlderRecords\(/);
+  assert.match(mainSource, /data-load-older-records/);
+  assert.match(mainSource, /created_at\.lt\./);
+  assert.match(mainSource, /created_at\.eq\./);
+  assert.match(mainSource, /limit\(GENERIC_PAGE_SIZE\)/);
+});
