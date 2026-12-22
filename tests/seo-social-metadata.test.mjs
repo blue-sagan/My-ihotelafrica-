@@ -23,3 +23,17 @@ test("SEO Worker core passes Node syntax validation", () => {
   const result = spawnSync(process.execPath, ["--check", file.pathname], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || "seo-worker-core.js syntax check failed");
 });
+
+test("iHotel publisher Organization schema uses the Melyqra Tech company logo", () => {
+  const schema = worker.slice(worker.indexOf("const HOME_SCHEMA"), worker.indexOf("const CHAT_SUPABASE_URL"));
+  assert.ok(schema.includes("https://melyqratech.site/icons/icon-512.png"));
+  assert.ok(!schema.includes("https://ihotel.melyqratech.site/icons/icon-512.png"));
+});
+
+test("iHotel previews use isolated R2 and Durable Object bindings", () => {
+  const config = JSON.parse(readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.equal(config.previews.r2_buckets[0].bucket_name, "ihotel-preview-chat-attachments");
+  assert.equal(config.previews.r2_buckets[0].binding, "CHAT_ATTACHMENTS");
+  assert.equal(config.previews.durable_objects.bindings[0].name, "CHAT_ROOM");
+  assert.equal(config.previews.ai.binding, "AI");
+});
