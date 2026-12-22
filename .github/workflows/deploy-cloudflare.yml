@@ -3,6 +3,8 @@ name: Deploy iHotel to Cloudflare Workers
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [manual-release]
   workflow_dispatch:
 
 permissions:
