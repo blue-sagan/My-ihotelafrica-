@@ -20,7 +20,12 @@ test("iHotel publishes synchronized crawler policy and product guidance", async 
   assert.match(worker, /const ROBOTS =/);
   assert.match(llms, /https:\/\/melyqratech\.site\/#organization/);
   assert.match(llms, /public room booking/);
-  assert.match(landing, /property="og:title"/);
+  const ogTitle = landing.match(/property="og:title" content="([^"]+)"/)?.[1] ?? "";
+  const ogDescription = landing.match(/property="og:description" content="([^"]+)"/)?.[1] ?? "";
+  assert.ok(ogTitle.length > 0 && !/iHotel/i.test(ogTitle));
+  assert.ok(ogDescription.length > 0 && ogDescription.length <= 80);
+  assert.match(landing, /property="og:image:width" content="512"/);
+  assert.match(landing, /name="twitter:card" content="summary_large_image"/);
   assert.match(landing, /property="og:image"/);
   assert.match(landing, /application\/ld\+json/);
 });
