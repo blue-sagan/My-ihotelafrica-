@@ -1,5 +1,5 @@
 const INDEXNOW_KEY = "b050eaf5099644ee98df14fa194bca04";
-const ROBOTS = "User-agent: *\nAllow: /\n\nSitemap: https://ihotel.melyqratech.site/sitemap.xml\n";
+const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api/\nDisallow: /admin/\nDisallow: /platform-admin/\nDisallow: /login\nDisallow: /auth/\nDisallow: /oauth/\n\nSitemap: https://ihotel.melyqratech.site/sitemap.xml\n";
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ihotel.melyqratech.site/</loc></url>
