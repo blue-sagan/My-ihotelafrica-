@@ -37,3 +37,11 @@ test("iHotel previews use isolated R2 and Durable Object bindings", () => {
   assert.equal(config.previews.durable_objects.bindings[0].name, "CHAT_ROOM");
   assert.equal(config.previews.ai.binding, "AI");
 });
+
+test("iHotel robots policy excludes private workspace, authentication and API routes", () => {
+  assert.ok(worker.includes("Disallow: /app"));
+  assert.ok(worker.includes("Disallow: /api/"));
+  assert.ok(worker.includes("Disallow: /admin/"));
+  assert.ok(worker.includes("Disallow: /platform-admin/"));
+  assert.ok(worker.includes("Disallow: /auth/"));
+});
