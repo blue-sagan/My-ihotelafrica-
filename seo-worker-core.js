@@ -199,6 +199,21 @@ export default {
     }
     const noindex = /<meta\b(?=[^>]*name=["']robots["'])(?=[^>]*content=["'][^"']*noindex)[^>]*>/i.test(html)
       || /noindex/i.test(response.headers.get("X-Robots-Tag") || "");
+    const socialImage = "https://ihotel.melyqratech.site/icons/icon-512.png";
+    const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+    const descriptionMatch = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i);
+    const socialTitle = (titleMatch?.[1] || "iHotel | Hotel Management Software in Kenya").replace(/"/g, "&quot;");
+    const socialDescription = (descriptionMatch?.[1] || "Hotel and restaurant management software for hospitality teams in Kenya.").replace(/"/g, "&quot;");
+    const socialDefaults = [
+      [/property=["']og:image["']/i, '<meta property="og:image" content="' + socialImage + '">'],
+      [/name=["']twitter:card["']/i, '<meta name="twitter:card" content="summary_large_image">'],
+      [/name=["']twitter:title["']/i, '<meta name="twitter:title" content="' + socialTitle + '">'],
+      [/name=["']twitter:description["']/i, '<meta name="twitter:description" content="' + socialDescription + '">'],
+      [/name=["']twitter:image["']/i, '<meta name="twitter:image" content="' + socialImage + '">'],
+    ];
+    for (const [pattern, tag] of socialDefaults) {
+      if (!pattern.test(html)) html = html.replace("</head>", tag + "</head>");
+    }
     if (!noindex) {
       const canonical = "https://ihotel.melyqratech.site" + (path === "/" ? "/" : path);
       if (/<link\b(?=[^>]*rel=["']canonical["'])[^>]*>/i.test(html)) {
