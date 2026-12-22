@@ -22,6 +22,15 @@ const pages = [
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
+test("hotel inventory page answers common stock-management questions accurately", async () => {
+  const html = await read("inventory-management.html");
+  assert.match(html, /FAQPage/);
+  assert.match(html, /What is hotel stock management/);
+  assert.match(html, /How should a hotel track stock/);
+  assert.match(html, /Do not assume that an order automatically changes inventory/);
+  assert.match(html, /not a complete accounting valuation/);
+});
+
 test("every public iHotel page has a complete WhatsApp/Open Graph preview", async () => {
   for (const path of pages) {
     const html = await read(path);
