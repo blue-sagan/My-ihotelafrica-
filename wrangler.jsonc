@@ -36,5 +36,24 @@
   ],
   "ai": {
     "binding": "AI"
+  },
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "CHAT_ROOM",
+          "class_name": "ChatRoom"
+        }
+      ]
+    },
+    "r2_buckets": [
+      {
+        "binding": "CHAT_ATTACHMENTS",
+        "bucket_name": "ihotel-preview-chat-attachments"
+      }
+    ],
+    "ai": {
+      "binding": "AI"
+    }
   }
 }
