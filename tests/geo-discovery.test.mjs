@@ -18,6 +18,9 @@ test("iHotel publishes synchronized crawler policy and product guidance", async 
   assert.match(worker, /url\.pathname === "\/llms\.txt"/);
   assert.match(worker, /const LLMS =/);
   assert.match(worker, /const ROBOTS =/);
+  assert.match(entry, /env\.ASSETS\.fetch\(request\)/);
+  assert.match(entry, /\[.\/llms\.txt., .\/robots\.txt., .\/sitemap\.xml.\]/);
+  assert.match(entry, /return worker\.fetch\(request, env, ctx\)/);
   assert.match(llms, /https:\/\/melyqratech\.site\/#organization/);
   assert.match(llms, /public room booking/);
   const ogTitle = landing.match(/property="og:title" content="([^"]+)"/)?.[1] ?? "";
