@@ -200,8 +200,8 @@ export default {
     const noindex = /<meta\b(?=[^>]*name=["']robots["'])(?=[^>]*content=["'][^"']*noindex)[^>]*>/i.test(html)
       || /noindex/i.test(response.headers.get("X-Robots-Tag") || "");
     const socialImage = "https://ihotel.melyqratech.site/icons/icon-512.png";
-    const titleMatch = html.match(/<title>([\\s\\S]*?)<\\/title>/i);
-    const descriptionMatch = html.match(/<meta\\s+name=["']description["']\\s+content=["']([^"']*)["']/i);
+    const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+    const descriptionMatch = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i);
     const socialTitle = (titleMatch?.[1] || "iHotel | Hotel Management Software in Kenya").replace(/"/g, "&quot;");
     const socialDescription = (descriptionMatch?.[1] || "Hotel and restaurant management software for hospitality teams in Kenya.").replace(/"/g, "&quot;");
     const socialDefaults = [
