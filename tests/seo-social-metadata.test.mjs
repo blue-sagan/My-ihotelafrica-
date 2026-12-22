@@ -31,7 +31,7 @@ test("iHotel publisher Organization schema uses the Melyqra Tech company logo", 
 });
 
 test("iHotel previews use isolated R2 and Durable Object bindings", () => {
-  const config = JSON.parse(readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
   assert.equal(config.previews.r2_buckets[0].bucket_name, "ihotel-preview-chat-attachments");
   assert.equal(config.previews.r2_buckets[0].binding, "CHAT_ATTACHMENTS");
   assert.equal(config.previews.durable_objects.bindings[0].name, "CHAT_ROOM");
