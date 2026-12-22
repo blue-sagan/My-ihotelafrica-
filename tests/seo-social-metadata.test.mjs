@@ -6,8 +6,9 @@ import { spawnSync } from "node:child_process";
 const worker = readFileSync(new URL("../seo-worker-core.js", import.meta.url), "utf8");
 
 test("iHotel publisher Organization schema uses the Melyqra Tech company logo", () => {
-  assert.ok(worker.includes("https://melyqratech.site/icons/icon-512.png"));
-  assert.ok(!worker.slice(worker.indexOf("const HOME_SCHEMA"), worker.indexOf("const ROBOTS")).includes("https://ihotel.melyqratech.site/icons/icon-512.png"));
+  const schema = worker.slice(worker.indexOf("const HOME_SCHEMA"), worker.indexOf("const CHAT_SUPABASE_URL"));
+  assert.ok(schema.includes("https://melyqratech.site/icons/icon-512.png"));
+  assert.ok(!schema.includes("https://ihotel.melyqratech.site/icons/icon-512.png"));
 });
 
 test("public iHotel pages receive a PNG Open Graph image when one is missing", () => {
