@@ -3,21 +3,21 @@ const LLMS = "# iHotel Africa\n\n> iHotel is hotel and restaurant operations sof
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api/\nDisallow: /admin/\nDisallow: /platform-admin/\nDisallow: /login\nDisallow: /auth/\nDisallow: /oauth/\n\nUser-agent: OAI-SearchBot\nAllow: /\nDisallow: /app\nDisallow: /api/\nDisallow: /admin/\nDisallow: /platform-admin/\nDisallow: /login\nDisallow: /auth/\nDisallow: /oauth/\n\nUser-agent: PerplexityBot\nAllow: /\nDisallow: /app\nDisallow: /api/\nDisallow: /admin/\nDisallow: /platform-admin/\nDisallow: /login\nDisallow: /auth/\nDisallow: /oauth/\n\nUser-agent: Claude-SearchBot\nAllow: /\nDisallow: /app\nDisallow: /api/\nDisallow: /admin/\nDisallow: /platform-admin/\nDisallow: /login\nDisallow: /auth/\nDisallow: /oauth/\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: Google-Extended\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow: /\n\nUser-agent: anthropic-ai\nDisallow: /\n\nUser-agent: CCBot\nDisallow: /\n\nUser-agent: Bytespider\nDisallow: /\n\nUser-agent: Applebot-Extended\nDisallow: /\n\nSitemap: https://ihotel.melyqratech.site/sitemap.xml\n";
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://ihotel.melyqratech.site/</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/about</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/privacy</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/terms</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/software-license</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/third-party-notices</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/hotel-operations</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/restaurant-operations</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/inventory-management</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/guide-getting-started</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/guide-stock-import</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/guide-room-housekeeping</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/guide-notifications</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/guide-ai-assistant</loc></url>
-  <url><loc>https://ihotel.melyqratech.site/knowledge-base</loc></url>
+  <url><loc>https://ihotel.melyqratech.site/</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/about</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/privacy</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/terms</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/software-license</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/third-party-notices</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/hotel-operations</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/restaurant-operations</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/inventory-management</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/guide-getting-started</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/guide-stock-import</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/guide-room-housekeeping</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/guide-notifications</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/guide-ai-assistant</loc><lastmod>2026-12-22</lastmod></url>
+  <url><loc>https://ihotel.melyqratech.site/knowledge-base</loc><lastmod>2026-12-22</lastmod></url>
 </urlset>`;
 const PUBLIC_PATHS = new Set([
   "/", "/about", "/privacy", "/terms", "/software-license", "/third-party-notices",
