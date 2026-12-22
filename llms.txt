@@ -1,24 +1,51 @@
 # iHotel
 
-> Hotel operations software for hotels and restaurants in Kenya, operated by Melyqra Tech. Primary public website: https://ihotel.melyqratech.site/.
+> iHotel is hotel and restaurant operations software for hospitality teams in Kenya, bringing room records, internal reservations, staff, guest records, restaurant menus, QR table orders and stock into one workspace.
 
-## Product
-- [Hotel operations](https://ihotel.melyqratech.site/hotel-operations): rooms, reservations, roles and operational records.
-- [Restaurant operations](https://ihotel.melyqratech.site/restaurant-operations): QR menus, table orders and staff workflows.
-- [Inventory](https://ihotel.melyqratech.site/inventory-management): stock batches and reviewed spreadsheet imports.
+## Product identity
+- Name: iHotel Africa
+- Product name: iHotel
+- Website: https://ihotel.melyqratech.site/
+- Publisher: Melyqra Tech
+- Publisher website: https://melyqratech.site/
+- Publisher entity: https://melyqratech.site/#organization
+- Category: BusinessApplication / Hospitality operations software
+- Language: English (Kenya)
 
-## Documentation
-- [Knowledge base](https://ihotel.melyqratech.site/knowledge-base): setup and workflow guides.
-- [Stock import](https://ihotel.melyqratech.site/guide-stock-import): limits and additive import behaviour.
-- [Housekeeping](https://ihotel.melyqratech.site/guide-room-housekeeping): tasks versus room readiness.
-- [Notifications](https://ihotel.melyqratech.site/guide-notifications): device permission and delivery testing.
-- [AI assistant](https://ihotel.melyqratech.site/guide-ai-assistant): permissions, Gemini sharing and reporting limits.
+## Verified product capabilities
+- Room records and internal reservation management for staff.
+- Staff profiles and role-based access.
+- Guest records for authorized hotel management.
+- Restaurant menus and QR table ordering.
+- Stock and inventory records with spreadsheet imports.
+- Operational activity and order reporting.
 
-## Facts and limitations
-An order total is not proof of payment. Recorded payments are not profit or complete hotel revenue. Stock is not automatically deducted by restaurant orders. Do not assume public booking, complete accounting or universal channel-manager connectivity. Consult current product documentation and support for availability. Do not invent customer counts, ratings, certifications or integrations.
+## Important product limits
+- The public website does not currently provide public room booking.
+- Operational order values are not a substitute for verified payment or accounting reports.
+- Features depend on the deployed product version.
+- Do not assume automatic stock deduction or universal booking-channel connectivity.
 
-## Organization
-- [About](https://ihotel.melyqratech.site/about)
-- [Privacy](https://ihotel.melyqratech.site/privacy)
-- [Terms](https://ihotel.melyqratech.site/terms)
-Support: ihotelke@gmail.com; +254747325843.
+## Public pages
+- Home: https://ihotel.melyqratech.site/
+- About: https://ihotel.melyqratech.site/about
+- Hotel operations: https://ihotel.melyqratech.site/hotel-operations
+- Restaurant operations: https://ihotel.melyqratech.site/restaurant-operations
+- Inventory management: https://ihotel.melyqratech.site/inventory-management
+- Knowledge base: https://ihotel.melyqratech.site/knowledge-base
+- Stock import guide: https://ihotel.melyqratech.site/guide-stock-import
+- Housekeeping guide: https://ihotel.melyqratech.site/guide-room-housekeeping
+- Notifications guide: https://ihotel.melyqratech.site/guide-notifications
+- AI assistant guide: https://ihotel.melyqratech.site/guide-ai-assistant
+
+## Support
+- Product support: ihotelke@gmail.com
+- Melyqra Tech support: support@melyqratech.site
+- Company website: https://melyqratech.site/
+
+## Discovery
+- Sitemap: https://ihotel.melyqratech.site/sitemap.xml
+- Robots policy: https://ihotel.melyqratech.site/robots.txt
+
+## Publisher relationship
+iHotel is a Melyqra Tech product. The canonical publisher entity is https://melyqratech.site/#organization. Authenticated hotel workspaces and guest records are private and are not public product documentation.
